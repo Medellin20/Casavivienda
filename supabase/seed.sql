@@ -1,0 +1,25 @@
+-- =============================================================================
+-- Casavivienda — CATALOGUE DES ÉQUIPEMENTS
+-- À exécuter après schema.sql et rls_policies.sql
+-- Utilise la service role (SQL Editor Supabase l'exécute déjà avec les
+-- droits nécessaires, RLS n'entre pas en jeu ici).
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- AMENITIES
+-- -----------------------------------------------------------------------------
+
+insert into amenities (key, label_fr, icon) values
+  ('wifi', 'Wi-Fi', 'Wifi'),
+  ('heating', 'Chauffage', 'Flame'),
+  ('equipped_kitchen', 'Cuisine équipée', 'CookingPot'),
+  ('washing_machine', 'Machine à laver', 'WashingMachine'),
+  ('dishwasher', 'Lave-vaisselle', 'Utensils'),
+  ('parking', 'Parking', 'SquareParking'),
+  ('balcony', 'Balcon', 'DoorOpen'),
+  ('elevator', 'Ascenseur', 'ArrowUpDown'),
+  ('garden', 'Jardin', 'Trees'),
+  ('cellar', 'Cave', 'Warehouse'),
+  ('bike_storage', 'Local à vélos', 'Bike'),
+  ('air_conditioning', 'Climatisation', 'Wind')
+on conflict (key) do nothing;
