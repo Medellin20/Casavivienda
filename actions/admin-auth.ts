@@ -50,7 +50,7 @@ export async function loginAdmin(_prevState: AdminLoginState, formData: FormData
   if (!expectedPassword) {
     return {
       success: false,
-      message: 'ADMIN_PASSWORD n’est pas configuré côté serveur. Ajoutez-le dans .env.local.',
+      message: 'Falta configurar ADMIN_PASSWORD en el servidor. Añádela a .env.local.',
     };
   }
 
@@ -70,7 +70,7 @@ export async function loginAdmin(_prevState: AdminLoginState, formData: FormData
     console.error('ADMIN SESSION CREATION ERROR:', error);
     return {
       success: false,
-      message: 'La session d’administration est mal configurée. Vérifiez ADMIN_SESSION_SECRET.',
+      message: 'La sesión de administración está mal configurada. Revisa ADMIN_SESSION_SECRET.',
     };
   }
   cookies().set(ADMIN_SESSION_COOKIE, token, {

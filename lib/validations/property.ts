@@ -1,18 +1,28 @@
 import { z } from 'zod';
 
 export const propertyOptions = {
-  price_period: [['mois', 'mois'], ['semaine', 'semaine'], ['nuit', 'nuit'], ['total', 'total']],
-  transaction_type: [['Location', 'Location'], ['Vente', 'Vente']],
-  property_type: [['appartement', 'Appartement'], ['maison', 'Maison'], ['villa', 'Villa'], ['studio', 'Studio'], ['terrain', 'Terrain']],
-  availability: [['Sans restriction', 'Sans restriction'], ['Immédiate', 'Immédiate'], ["À partir d'une date", "À partir d'une date"]],
-  rental_type: [['Longue durée', 'Longue durée'], ['Courte durée', 'Courte durée'], ['Saisonnière', 'Saisonnière']],
-  hot_water: [['Électricité', 'Électricité'], ['Gaz', 'Gaz'], ['Solaire', 'Solaire'], ['Autre', 'Autre']],
-  condition: [['Neuf', 'Neuf'], ['Très bon', 'Très bon'], ['Bon', 'Bon'], ['À rénover', 'À rénover']],
-  building_age: ['Moins de 5 ans', '5-10 ans', '10-30 ans', '30-50 ans', 'Plus de 50 ans'].map((age) => [age, age]),
+  price_period: [['mois', 'mes'], ['semaine', 'semana'], ['nuit', 'noche'], ['total', 'total']],
+  transaction_type: [['Location', 'Alquiler'], ['Vente', 'Venta']],
+  property_type: [['appartement', 'Apartamento'], ['maison', 'Casa'], ['villa', 'Villa'], ['studio', 'Estudio'], ['terrain', 'Terreno']],
+  availability: [['Sans restriction', 'Sin restricciones'], ['Immédiate', 'Inmediata'], ["À partir d'une date", "A partir de una fecha"]],
+  rental_type: [['Longue durée', 'Larga duración'], ['Courte durée', 'Corta duración'], ['Saisonnière', 'De temporada']],
+  hot_water: [['Électricité', 'Electricidad'], ['Gaz', 'Gas'], ['Solaire', 'Solaire'], ['Autre', 'Otro']],
+  condition: [['Neuf', 'Nuevo'], ['Très bon', 'Muy bueno'], ['Bon', 'Bueno'], ['À rénover', 'Para reformar']],
+  building_age: [
+    ['Moins de 5 ans', 'Menos de 5 años'],
+    ['5-10 ans', '5–10 años'],
+    ['10-30 ans', '10–30 años'],
+    ['30-50 ans', '30–50 años'],
+    ['Plus de 50 ans', 'Más de 50 años'],
+  ],
   energy_class: ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((grade) => [grade, grade]),
 } satisfies Record<string, [string, string][]>;
 
-export const propertyFieldError = 'Le format de ce champ est invalide.';
+export function propertyOptionLabel(field: keyof typeof propertyOptions, value: string | null) {
+  return propertyOptions[field].find(([option]) => option === value)?.[1] ?? value;
+}
+
+export const propertyFieldError = 'El formato de este campo no es válido.';
 
 function nullable<T extends z.ZodTypeAny>(schema: T) {
   return z.preprocess(
@@ -25,6 +35,9 @@ function numeric(schema: z.ZodNumber, grouped = false) {
   return nullable(z.preprocess((value) => {
     if (typeof value !== 'string') return value;
     const input = value.trim();
+    if (grouped && /^-?\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(input)) {
+      return Number(input.replace(/\./g, '').replace(',', '.'));
+    }
     const pattern = grouped ? /^-?(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,]\d+)?$/ : /^-?\d+(?:[.,]\d+)?$/;
     return pattern.test(input) ? Number(input.replace(/[ \u00a0\u202f]/g, '').replace(',', '.')) : value;
   }, schema.finite()));

@@ -8,7 +8,7 @@ new Function('exports', 'require', ts.transpileModule(
   fs.readFileSync('lib/validations/property.ts', 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } }
 ).outputText)(schemaModule.exports, require);
-const { propertySchema, propertyOptions } = schemaModule.exports;
+const { propertySchema, propertyOptions, propertyOptionLabel } = schemaModule.exports;
 
 const keys = [
   'price', 'price_period', 'transaction_type', 'bedrooms', 'bathrooms', 'surface', 'floor',
@@ -38,11 +38,13 @@ test('optional fields keep the entered values, including explicit zero', () => {
     { ...input, price: 1250.5, bedrooms: 0, bathrooms: 2, floor: -1, surface: 45.5, emissions: 0, furnished: null }
   );
   assert.deepEqual(propertySchema.parse(result), result);
+  assert.equal(propertySchema.parse({ price: '1.250,50' }).price, 1250.5);
+  assert.equal(propertySchema.parse({ price: '12.500' }).price, 12500);
 });
 
 test('rejects invalid, non-empty values for each numeric or select field', () => {
   for (const [key, invalid] of Object.entries({
-    price: ['1 2', '2.555', Infinity, true], surface: ['abc', -1], bedrooms: ['1.1', -1],
+    price: ['1 2', '2.5555', Infinity, true], surface: ['abc', -1], bedrooms: ['1.1', -1],
     bathrooms: ['3.2'], floor: ['1.5'], emissions: [-1, 'NaN'],
     ...Object.fromEntries(Object.keys(propertyOptions).map((key) => [key, ['invalide']])),
   })) {
@@ -50,4 +52,11 @@ test('rejects invalid, non-empty values for each numeric or select field', () =>
       assert.equal(propertySchema.safeParse({ [key]: value }).success, false, key);
     }
   }
+});
+
+test('Spanish labels preserve the stored option values and omit nulls', () => {
+  assert.equal(propertyOptionLabel('price_period', 'mois'), 'mes');
+  assert.equal(propertyOptionLabel('availability', 'Immédiate'), 'Inmediata');
+  assert.equal(propertyOptionLabel('price_period', null), null);
+  assert.equal(propertySchema.parse({ transaction_type: 'Location' }).transaction_type, 'Location');
 });

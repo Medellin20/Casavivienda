@@ -10,6 +10,8 @@ import {
 } from 'lucide-react';
 import type { PropertyType, PropertyWithRelations } from '@/types/database';
 import { SectionHeading } from '@/components/ui/section-heading';
+import { formatPrice, formatSurface } from '@/lib/utils/format';
+import { propertyOptionLabel } from '@/lib/validations/property';
 
 const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   appartement: 'Apartamento',
@@ -21,16 +23,6 @@ const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   villa: 'Villa',
   terrain: 'Terreno',
 };
-
-const priceFormatter = new Intl.NumberFormat('es-ES', {
-  style: 'currency',
-  currency: 'EUR',
-  maximumFractionDigits: 0,
-});
-
-const numberFormatter = new Intl.NumberFormat('es-ES', {
-  maximumFractionDigits: 0,
-});
 
 const dateFormatter = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
@@ -53,7 +45,7 @@ function getAvailability(property: PropertyWithRelations) {
     }
   }
 
-  return property.availability === 'Immédiate' ? 'Disponible inmediatamente' : property.availability;
+  return property.availability === 'Immédiate' ? 'Disponible inmediatamente' : propertyOptionLabel('availability', property.availability);
 }
 
 export function FeaturedProperties({
@@ -136,7 +128,7 @@ export function FeaturedProperties({
                         {property.surface !== null && (
                           <span className="inline-flex items-center gap-1.5">
                             <Ruler className="h-4 w-4 text-ink-400" aria-hidden />
-                            {numberFormatter.format(property.surface)} m²
+                            {formatSurface(property.surface)}
                           </span>
                         )}
                       </div>
@@ -144,8 +136,8 @@ export function FeaturedProperties({
 
                     {(property.price !== null || property.price_period) && (
                       <p className="mt-4 border-t border-ink-100 pt-4">
-                        {property.price !== null && <span className="text-xl font-extrabold text-ink-900">{priceFormatter.format(property.price)}</span>}
-                        {property.price_period && <span className="ml-1 text-sm text-ink-500">{property.price_period}</span>}
+                        {property.price !== null && <span className="text-xl font-extrabold text-ink-900">{formatPrice(property.price)}</span>}
+                        {property.price_period && <span className="ml-1 text-sm text-ink-500">{propertyOptionLabel('price_period', property.price_period)}</span>}
                       </p>
                     )}
 

@@ -17,7 +17,9 @@ export function buildPropertySearchFilter(search: string) {
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search)) {
     filters.push(`id.eq.${search}`);
   }
-  const price = search.replace(/€/g, '').replace(/\s/g, '').replace(',', '.');
+  const priceText = search.replace(/€/g, '').replace(/\s/g, '');
+  const grouped = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(priceText);
+  const price = (grouped ? priceText.replace(/\./g, '') : priceText).replace(',', '.');
   if (/^\d+(?:\.\d{1,2})?$/.test(price) && Number.isFinite(Number(price))) {
     filters.push(`price.eq.${Number(price)}`);
   }

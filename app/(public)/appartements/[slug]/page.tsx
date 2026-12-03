@@ -9,8 +9,8 @@ import { PropertyGallery } from '@/components/properties/property-gallery';
 import { FavoriteButton } from '@/components/properties/favorite-button';
 import { ShareButton } from '@/components/properties/share-button';
 import { PropertyCard } from '@/components/properties/property-card';
-
-const priceFormat = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0 });
+import { formatPrice } from '@/lib/utils/format';
+import { propertyOptionLabel } from '@/lib/validations/property';
 
 interface PageProps {
   params: { slug: string };
@@ -42,8 +42,8 @@ export default async function PropertyDetailPage({ params }: PageProps) {
   const photos = [...property.property_photos].sort((a, b) => Number(b.is_main) - Number(a.is_main));
   const similar = await getSimilarProperties(property, 3);
   const location = [
-    ['Adresse', property.address], ['Quartier', property.district],
-    ['Sous-quartier', property.sub_district], ['Municipalité', property.city],
+    ['Dirección', property.address], ['Barrio', property.district],
+    ['Subbarrio', property.sub_district], ['Municipio', property.city],
   ].filter(([, value]) => Boolean(value));
   const bookable = property.status === 'available';
   const structuredData = {
@@ -60,7 +60,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
       <script type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\\u003c') }} />
       <div className="mx-auto max-w-5xl">
-        <nav aria-label="Fil d’Ariane" className="mb-4 text-sm text-ink-600">
+        <nav aria-label="Ruta de navegación" className="mb-4 text-sm text-ink-600">
           <Link href="/" className="hover:underline">Inicio</Link>
           <span aria-hidden> / </span>
           <Link href="/appartements" className="hover:underline">Nuestras viviendas</Link>
@@ -70,9 +70,9 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
         {(property.price !== null || property.price_period) && (
           <div className="sticky top-[4.5rem] z-30 mt-3 flex flex-wrap items-baseline gap-x-2 border-b border-ink-100 bg-white py-3 sm:top-[5.5rem]">
-            {property.price !== null && <strong className="text-2xl sm:text-3xl">{priceFormat.format(property.price)}</strong>}
+            {property.price !== null && <strong className="text-2xl sm:text-3xl">{formatPrice(property.price)}</strong>}
             {property.price_period && (
-              <span className="text-sm text-ink-600">{property.price !== null && property.price_period !== 'total' ? '/ ' : ''}{property.price_period}</span>
+              <span className="text-sm text-ink-600">{property.price !== null && property.price_period !== 'total' ? '/ ' : ''}{propertyOptionLabel('price_period', property.price_period)}</span>
             )}
           </div>
         )}
@@ -96,7 +96,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
           {location.length > 0 && (
             <section>
-              <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><MapPin size={20} aria-hidden />Emplacement</h2>
+              <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><MapPin size={20} aria-hidden />Ubicación</h2>
               <dl className="grid gap-3 rounded-xl border border-ink-100 p-4 sm:grid-cols-2">
                 {location.map(([label, value]) => (
                   <div key={label} className="min-w-0 break-words text-sm"><dt className="text-ink-600">{label}</dt><dd className="font-semibold">{value}</dd></div>

@@ -78,6 +78,7 @@ export default async function AdminPropertiesPage({
                   const primaryImage =
                     property.property_photos?.find((i: any) => i.is_main) ?? property.property_photos?.[0];
                   const statusMeta = PROPERTY_STATUS_LABELS[property.status];
+                  const isVisible = property.is_published && property.status !== 'draft';
                   return (
                     <tr key={property.id} className="align-middle">
                       <td className="px-4 py-3">
@@ -88,7 +89,7 @@ export default async function AdminPropertiesPage({
                             )}
                           </div>
                           <div className="min-w-0">
-                            <Link href={`/admin/appartements/${property.id}`} className="block truncate font-semibold text-ink-900 hover:underline focus-visible:underline">{property.title}</Link>
+                            <Link href={`/admin/appartements/${property.id}`} className="block truncate font-semibold text-ink-900 hover:underline focus-visible:underline">{property.title || 'Anuncio sin título'}</Link>
                             <span className="mt-0.5 inline-flex items-center gap-1.5 text-xs text-ink-400">
                               <StatusDot colorClass={statusMeta.colorClass} />
                               {statusMeta.label}
@@ -99,12 +100,12 @@ export default async function AdminPropertiesPage({
                       <td className="px-4 py-3 text-ink-600">{property.city}</td>
                       <td className="px-4 py-3 font-medium text-ink-800">{property.price !== null ? formatPrice(property.price) : null}</td>
                       <td className="px-4 py-3">
-                        <Badge variant={property.is_published ? 'available' : 'default'}>
-                          {property.is_published ? 'Publicado' : 'Borrador'}
+                        <Badge variant={isVisible ? 'available' : 'default'}>
+                          {isVisible ? 'Publicado' : 'Sin publicar'}
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
-                        <PropertyRowActions id={property.id} isPublished={property.is_published} status={property.status} />
+                        <PropertyRowActions id={property.id} isPublished={isVisible} status={property.status} />
                       </td>
                     </tr>
                   );
@@ -118,7 +119,7 @@ export default async function AdminPropertiesPage({
             {properties.map((property: any) => {
               const primaryImage =
                 property.property_photos?.find((i: any) => i.is_main) ?? property.property_photos?.[0];
-              const statusMeta = PROPERTY_STATUS_LABELS[property.status];
+              const isVisible = property.is_published && property.status !== 'draft';
               return (
                 <div key={property.id} className="rounded-2xl border border-ink-100 bg-white p-4">
                   <div className="flex min-w-0 items-start gap-3">
@@ -126,16 +127,16 @@ export default async function AdminPropertiesPage({
                       {primaryImage && <Image src={primaryImage.url} alt="" fill sizes="80px" className="object-cover" />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/admin/appartements/${property.id}`} className="block truncate font-semibold text-ink-900 hover:underline focus-visible:underline">{property.title}</Link>
+                      <Link href={`/admin/appartements/${property.id}`} className="block truncate font-semibold text-ink-900 hover:underline focus-visible:underline">{property.title || 'Anuncio sin título'}</Link>
                       <p className="text-xs text-ink-400">{property.city}</p>
                       <p className="mt-0.5 text-sm font-medium text-ink-700">{property.price !== null ? formatPrice(property.price) : null}</p>
                     </div>
-                    <Badge className="shrink-0" variant={property.is_published ? 'available' : 'default'}>
-                      {property.is_published ? 'Publicado' : 'Borrador'}
+                    <Badge className="shrink-0" variant={isVisible ? 'available' : 'default'}>
+                      {isVisible ? 'Publicado' : 'Sin publicar'}
                     </Badge>
                   </div>
                   <div className="mt-3 border-t border-ink-100 pt-3">
-                    <PropertyRowActions id={property.id} isPublished={property.is_published} status={property.status} />
+                    <PropertyRowActions id={property.id} isPublished={isVisible} status={property.status} />
                   </div>
                 </div>
               );

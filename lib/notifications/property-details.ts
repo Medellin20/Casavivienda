@@ -1,15 +1,9 @@
+import { formatPrice } from '@/lib/utils/format';
+import { propertyOptionLabel } from '@/lib/validations/property';
 import type { Property } from '@/types/database';
 import { getSiteUrl } from '@/lib/utils/site-url';
 
 type EmailDetails = Record<string, string | number | null | undefined>;
-
-function formatPrice(value: number): string {
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
 
 function formatDate(value: string): string {
   const [year, month, day] = value.split('-').map(Number);
@@ -42,13 +36,13 @@ export function getPropertyEmailDetails(
   return {
     Vivienda: property.title,
     'Enlace al anuncio': `${getSiteUrl()}/appartements/${property.slug}`,
-    Tipo: property.property_type,
+    Tipo: propertyOptionLabel('property_type', property.property_type),
     Dirección: address || property.city,
     Barrio: property.district,
     Descripción: property.description || undefined,
     Precio: property.price === null ? undefined : formatPrice(property.price),
-    Periodicidad: property.price_period,
-    'Tipo de transacción': property.transaction_type,
+    Periodicidad: propertyOptionLabel('price_period', property.price_period),
+    'Tipo de transacción': propertyOptionLabel('transaction_type', property.transaction_type),
     'Gastos mensuales': property.service_charges === null ? undefined : formatPrice(property.service_charges),
     'Depósito de garantía': property.deposit_amount === null ? undefined : formatPrice(property.deposit_amount),
     'Gastos de visita': property.viewing_fee === null ? undefined : formatPrice(property.viewing_fee),
@@ -62,7 +56,7 @@ export function getPropertyEmailDetails(
     Contrato: property.contract_type,
     Interior: property.interior_type,
     Amueblado: property.furnished ? 'Sí' : undefined,
-    'Estado de mantenimiento': property.condition,
+    'Estado de mantenimiento': propertyOptionLabel('condition', property.condition),
     Construcción: property.construction_type,
     'Año de construcción': property.construction_year,
     'Etiqueta energética': property.energy_class,
@@ -75,7 +69,7 @@ export function getPropertyEmailDetails(
     Equipamiento: amenityLabels.length > 0 ? amenityLabels.join(', ') : 'Sin especificar',
     'Disponible a partir del': property.available_from
       ? formatDate(property.available_from)
-      : property.availability,
+      : propertyOptionLabel('availability', property.availability),
     'Duración mínima del alquiler': property.minimum_stay_months
       ? `${property.minimum_stay_months} meses`
       : undefined,

@@ -19,42 +19,42 @@ type Field = {
 };
 
 const steps: { title: string; fields: Field[] }[] = [
-  { title: 'Prix et transaction', fields: [
-    { key: 'price', label: 'Prix (€)' },
-    { key: 'price_period', label: 'Périodicité' },
-    { key: 'transaction_type', label: 'Type de transaction' },
+  { title: 'Precio y operación', fields: [
+    { key: 'price', label: 'Precio (€)' },
+    { key: 'price_period', label: 'Periodicidad' },
+    { key: 'transaction_type', label: 'Tipo de operación' },
   ] },
-  { title: 'Informations principales', fields: [
-    { key: 'bedrooms', label: 'Chambres', kind: 'integer' },
-    { key: 'bathrooms', label: 'Salles de bain', kind: 'integer' },
-    { key: 'surface', label: 'Surface (m²)', kind: 'number' },
-    { key: 'floor', label: 'Étage', kind: 'integer' },
-    { key: 'title', label: 'Titre' },
-    { key: 'description', label: 'Description', kind: 'textarea' },
+  { title: 'Información principal', fields: [
+    { key: 'bedrooms', label: 'Dormitorios', kind: 'integer' },
+    { key: 'bathrooms', label: 'Baños', kind: 'integer' },
+    { key: 'surface', label: 'Superficie (m²)', kind: 'number' },
+    { key: 'floor', label: 'Planta', kind: 'integer' },
+    { key: 'title', label: 'Título' },
+    { key: 'description', label: 'Descripción', kind: 'textarea' },
   ] },
-  { title: 'Caractéristiques', fields: [
-    { key: 'property_type', label: 'Type de bien' },
-    { key: 'availability', label: 'Disponibilité' },
-    { key: 'rental_type', label: 'Type de location' },
-    { key: 'hot_water', label: 'Eau chaude' },
-    { key: 'condition', label: 'État du bien' },
-    { key: 'building_age', label: 'Âge du bâtiment' },
-    { key: 'elevator', label: 'Ascenseur', kind: 'checkbox' },
-    { key: 'furnished', label: 'Meublé', kind: 'checkbox' },
-    { key: 'energy_class', label: 'Classe énergétique' },
-    { key: 'emissions', label: 'Émissions (kg CO₂/m²/an)', kind: 'number' },
+  { title: 'Características', fields: [
+    { key: 'property_type', label: 'Tipo de inmueble' },
+    { key: 'availability', label: 'Disponibilidad' },
+    { key: 'rental_type', label: 'Tipo de alquiler' },
+    { key: 'hot_water', label: 'Agua caliente' },
+    { key: 'condition', label: 'Estado del inmueble' },
+    { key: 'building_age', label: 'Antigüedad del edificio' },
+    { key: 'elevator', label: 'Ascensor', kind: 'checkbox' },
+    { key: 'furnished', label: 'Amueblado', kind: 'checkbox' },
+    { key: 'energy_class', label: 'Clase energética' },
+    { key: 'emissions', label: 'Emisiones (kg CO₂/m²/año)', kind: 'number' },
   ] },
-  { title: 'Emplacement', fields: [
-    { key: 'address', label: 'Adresse' },
-    { key: 'district', label: 'Quartier' },
-    { key: 'sub_district', label: 'Sous-quartier' },
-    { key: 'city', label: 'Municipalité / ville' },
+  { title: 'Ubicación', fields: [
+    { key: 'address', label: 'Dirección' },
+    { key: 'district', label: 'Barrio' },
+    { key: 'sub_district', label: 'Subbarrio' },
+    { key: 'city', label: 'Municipio / ciudad' },
   ] },
-  { title: 'Photos de l’appartement', fields: [] },
+  { title: 'Fotos del inmueble', fields: [] },
 ];
 
 type Photo = { id: string; preview: string; file?: File; uploaded?: boolean };
-const priceFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const priceFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, useGrouping: 'always' });
 const fileTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
 function uploadPhoto(propertyId: string, photo: Photo, onProgress: (percent: number) => void) {
@@ -66,7 +66,7 @@ function uploadPhoto(propertyId: string, photo: Photo, onProgress: (percent: num
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.min(99, Math.round(event.loaded / event.total * 100)));
     };
-    const fail = () => reject(new Error(`Échec de l’envoi de « ${photo.file?.name} ».`));
+    const fail = () => reject(new Error(`No se pudo subir «${photo.file?.name}».`));
     xhr.onload = () => xhr.status === 204 ? resolve() : fail();
     xhr.onerror = fail;
     xhr.ontimeout = fail;
@@ -134,7 +134,7 @@ export function PropertyForm({ property, initialPhotos = [] }: {
     for (const file of Array.from(files)) {
       const validFormat = fileTypes.includes(file.type) || (!file.type && /\.(jpe?g|png|webp)$/i.test(file.name));
       if (!validFormat || file.size === 0 || file.size > 10 * 1024 * 1024) {
-        toast.error(`« ${file.name} » doit être une image JPG, PNG ou WEBP de 10 Mo maximum.`);
+        toast.error(`«${file.name}» debe ser una imagen JPG, PNG o WEBP de 10 MB como máximo.`);
         continue;
       }
       const preview = URL.createObjectURL(file);
@@ -204,7 +204,7 @@ export function PropertyForm({ property, initialPhotos = [] }: {
       router.push('/admin/appartements');
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Impossible d’enregistrer l’annonce.');
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el anuncio.');
     } finally {
       saving.current = false;
       setWorking(false);
@@ -213,7 +213,7 @@ export function PropertyForm({ property, initialPhotos = [] }: {
 
   return (
     <form noValidate onSubmit={submit} aria-busy={working} className="rounded-2xl border border-ink-100 bg-white p-4 sm:p-6">
-      <nav aria-label="Étapes de l’annonce" className="mb-5">
+      <nav aria-label="Pasos del anuncio" className="mb-5">
         <ol className="flex flex-wrap gap-2">
           {steps.map(({ title }, index) => (
             <li key={title}>
@@ -249,7 +249,7 @@ export function PropertyForm({ property, initialPhotos = [] }: {
                   <Select id={inputId} value={String(value ?? '')} aria-invalid={invalid}
                     aria-describedby={invalid ? `${inputId}-error` : undefined}
                     onChange={(event) => setField(key, event.target.value)}>
-                    <option value="">— Non renseigné —</option>
+                    <option value="">— Sin especificar —</option>
                     {options.map(([option, optionLabel]) => <option key={option} value={option}>{optionLabel}</option>)}
                   </Select>
                 )}
@@ -284,12 +284,12 @@ export function PropertyForm({ property, initialPhotos = [] }: {
         }}>
           <div className="rounded-xl border-2 border-dashed border-ink-200 p-4 text-center sm:p-6">
             <input ref={fileInput} type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-              className="hidden" aria-label="Sélectionner des photos" onChange={(event) => {
+              className="hidden" aria-label="Seleccionar fotos" onChange={(event) => {
                 addFiles(event.target.files);
                 event.target.value = '';
               }} />
-            <Button type="button" onClick={() => fileInput.current?.click()}>📷 Ajouter des photos</Button>
-            <p className="mt-2 text-sm text-ink-600">JPG, JPEG, PNG ou WEBP. Vous pouvez aussi glisser vos photos ici.</p>
+            <Button type="button" onClick={() => fileInput.current?.click()}>📷 Añadir fotos</Button>
+            <p className="mt-2 text-sm text-ink-600">JPG, JPEG, PNG o WEBP. También puedes arrastrar tus fotos aquí.</p>
           </div>
           {photos.length > 0 && (
             <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -311,21 +311,21 @@ export function PropertyForm({ property, initialPhotos = [] }: {
                   className="min-w-0 overflow-hidden rounded-lg border border-ink-200">
                   <div className="relative aspect-[4/3]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={photo.preview} alt={`Photo ${index + 1}`} draggable={false} className="h-full w-full object-cover" />
+                    <img src={photo.preview} alt={`Foto ${index + 1}`} draggable={false} className="h-full w-full object-cover" />
                     <GripVertical aria-hidden className="absolute left-1 top-1 h-7 w-7 rounded bg-white/90 p-1" />
-                    <button type="button" onClick={() => removePhoto(photo)} aria-label={`Supprimer la photo ${index + 1}`}
+                    <button type="button" onClick={() => removePhoto(photo)} aria-label={`Eliminar la foto ${index + 1}`}
                       className="absolute right-1 top-1 rounded bg-white/90 p-2"><X size={16} aria-hidden /></button>
                     {progress[photo.id] !== undefined && (
-                      <progress max={100} value={progress[photo.id]} aria-label={`Envoi de la photo ${index + 1}`}
+                      <progress max={100} value={progress[photo.id]} aria-label={`Subida de la foto ${index + 1}`}
                         className="absolute bottom-0 left-0 w-full" />
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-1 p-2 text-xs">
-                    <button type="button" aria-label="Déplacer avant" onClick={() => movePhoto(index, index - 1)} className="p-1.5"><ArrowUp size={14} aria-hidden /></button>
-                    <button type="button" aria-label="Déplacer après" onClick={() => movePhoto(index, index + 1)} className="p-1.5"><ArrowDown size={14} aria-hidden /></button>
-                    {photo.id === coverId ? <strong>Principale</strong> : (
+                    <button type="button" aria-label="Mover hacia delante" onClick={() => movePhoto(index, index - 1)} className="p-1.5"><ArrowUp size={14} aria-hidden /></button>
+                    <button type="button" aria-label="Mover hacia atrás" onClick={() => movePhoto(index, index + 1)} className="p-1.5"><ArrowDown size={14} aria-hidden /></button>
+                    {photo.id === coverId ? <strong>Principal</strong> : (
                       <button type="button" className="py-1 text-canal-700 underline"
-                        onClick={() => { if (!saving.current) setMainId(photo.id); }}>Définir comme principale</button>
+                        onClick={() => { if (!saving.current) setMainId(photo.id); }}>Marcar como principal</button>
                     )}
                   </div>
                 </li>
@@ -336,17 +336,17 @@ export function PropertyForm({ property, initialPhotos = [] }: {
       )}
 
       <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-ink-100 pt-4">
-        {step > 0 && <Button type="button" variant="outline" onClick={() => changeStep(step - 1)}>Précédent</Button>}
+        {step > 0 && <Button type="button" variant="outline" onClick={() => changeStep(step - 1)}>Anterior</Button>}
         {step < lastStep ? (
-          <Button type="button" onClick={() => changeStep(step + 1)}>Suivant</Button>
+          <Button type="button" onClick={() => changeStep(step + 1)}>Siguiente</Button>
         ) : (
           <>
-            <Button type="submit" value="save" variant="outline">Enregistrer</Button>
-            <Button type="submit" value="publish">Publier</Button>
+            <Button type="submit" value="save" variant="outline">Guardar</Button>
+            <Button type="submit" value="publish">Publicar</Button>
           </>
         )}
       </div>
-      {working && <p role="status" className="mt-3 text-sm text-ink-600">Enregistrement en cours…</p>}
+      {working && <p role="status" className="mt-3 text-sm text-ink-600">Guardando…</p>}
     </form>
   );
 }

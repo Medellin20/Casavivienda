@@ -55,7 +55,7 @@ export function PropertyRowActions({
 
       <Button className="w-full sm:w-auto" variant="outline" size="sm" onClick={handleTogglePublish} disabled={isPending}>
         {isPublished ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-        {isPublished ? 'Publica' : 'Publicar'}
+        {isPublished ? 'Retirar' : 'Publicar'}
       </Button>
 
       <Link href={`/admin/appartements/${id}`} className="w-full sm:w-auto">

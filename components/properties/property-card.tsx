@@ -7,6 +7,7 @@ import { FavoriteButton } from '@/components/properties/favorite-button';
 import { PROPERTY_STATUS_LABELS } from '@/lib/utils/constants';
 import { formatDate, formatPrice, formatSurface } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
+import { propertyOptionLabel } from '@/lib/validations/property';
 
 function isNew(createdAt: string) {
   const days = (Date.now() - new Date(createdAt).getTime()) / (1000 * 60 * 60 * 24);
@@ -69,7 +70,7 @@ export function PropertyCard({ property }: { property: PropertyWithRelations }) 
         {(property.price !== null || property.price_period) && (
           <div className="mt-2 flex items-baseline gap-1">
             {property.price !== null && <span className="text-xl font-extrabold text-ink-900">{formatPrice(property.price)}</span>}
-            {property.price_period && <span className="text-sm text-ink-500">{property.price_period}</span>}
+            {property.price_period && <span className="text-sm text-ink-500">{propertyOptionLabel('price_period', property.price_period)}</span>}
           </div>
         )}
 

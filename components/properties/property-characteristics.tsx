@@ -4,15 +4,16 @@ import {
 } from 'lucide-react';
 import type { Property } from '@/types/database';
 import { EnergyBadge } from './energy-badge';
-import { propertyOptions } from '@/lib/validations/property';
+import { propertyOptionLabel } from '@/lib/validations/property';
+import { spanishLabel } from '@/lib/utils/spanish-display';
 import { formatSurface } from '@/lib/utils/format';
 
 export function PropertyHighlights({ property }: { property: Property }) {
   const fields = [
-    { label: 'Chambres', value: property.bedrooms, icon: BedDouble },
-    { label: 'Salles de bain', value: property.bathrooms, icon: Bath },
-    { label: 'Surface', value: property.surface === null ? null : formatSurface(property.surface), icon: Ruler },
-    { label: 'Étage', value: property.floor, icon: Layers },
+    { label: 'Dormitorios', value: property.bedrooms, icon: BedDouble },
+    { label: 'Baños', value: property.bathrooms, icon: Bath },
+    { label: 'Superficie', value: property.surface === null ? null : formatSurface(property.surface), icon: Ruler },
+    { label: 'Planta', value: property.floor, icon: Layers },
   ].filter(({ value }) => value !== null);
   if (!fields.length) return null;
   return (
@@ -28,24 +29,24 @@ export function PropertyHighlights({ property }: { property: Property }) {
 }
 
 export function PropertyCharacteristics({ property }: { property: Property }) {
-  const type = propertyOptions.property_type.find(([value]) => value === property.property_type)?.[1];
+  const type = propertyOptionLabel('property_type', property.property_type);
   const fields = [
-    { label: 'Transaction', value: property.transaction_type, icon: Tag },
-    { label: 'Type de bien', value: type ?? property.property_type, icon: House },
-    { label: 'Disponibilité', value: property.availability, icon: CalendarClock },
-    { label: 'Type de location', value: property.rental_type, icon: Clock3 },
-    { label: 'Eau chaude', value: property.hot_water, icon: Droplet },
-    { label: 'État du bien', value: property.condition, icon: Wrench },
-    { label: 'Âge du bâtiment', value: property.building_age, icon: Building2 },
-    { label: 'Ascenseur', value: property.elevator ? 'Oui' : null, icon: ArrowUpDown },
-    { label: 'Meublé', value: property.furnished ? 'Oui' : null, icon: Sofa },
-    { label: 'Classe énergétique', value: property.energy_class && <EnergyBadge grade={property.energy_class} />, icon: Gauge },
-    { label: 'Émissions', value: property.emissions === null ? null : `${property.emissions} kg CO₂/m²/an`, icon: Leaf },
+    { label: 'Operación', value: propertyOptionLabel('transaction_type', property.transaction_type), icon: Tag },
+    { label: 'Tipo de inmueble', value: type && spanishLabel(type), icon: House },
+    { label: 'Disponibilidad', value: propertyOptionLabel('availability', property.availability), icon: CalendarClock },
+    { label: 'Tipo de alquiler', value: propertyOptionLabel('rental_type', property.rental_type), icon: Clock3 },
+    { label: 'Agua caliente', value: propertyOptionLabel('hot_water', property.hot_water), icon: Droplet },
+    { label: 'Estado del inmueble', value: propertyOptionLabel('condition', property.condition), icon: Wrench },
+    { label: 'Antigüedad del edificio', value: propertyOptionLabel('building_age', property.building_age), icon: Building2 },
+    { label: 'Ascensor', value: property.elevator ? 'Sí' : null, icon: ArrowUpDown },
+    { label: 'Amueblado', value: property.furnished ? 'Sí' : null, icon: Sofa },
+    { label: 'Clase energética', value: property.energy_class && <EnergyBadge grade={property.energy_class} />, icon: Gauge },
+    { label: 'Emisiones', value: property.emissions === null ? null : `${property.emissions.toLocaleString('es-ES', { maximumFractionDigits: 20 })} kg CO₂/m²/año`, icon: Leaf },
   ].filter(({ value }) => value !== null && value !== '');
   if (!fields.length) return null;
   return (
     <section>
-      <h2 className="mb-4 text-lg font-bold">Caractéristiques</h2>
+      <h2 className="mb-4 text-lg font-bold">Características</h2>
       <dl className="grid grid-cols-2 gap-2 sm:gap-3">
         {fields.map(({ label, value, icon: Icon }) => (
           <div key={label} className="flex min-w-0 flex-col gap-1 rounded-xl border border-ink-100 p-3 sm:flex-row sm:gap-2.5">

@@ -1,9 +1,16 @@
+const euroOptions = {
+  style: 'currency',
+  currency: 'EUR',
+  maximumFractionDigits: 2,
+  useGrouping: 'always',
+} satisfies Intl.NumberFormatOptions;
+
+const wholeEuroFormat = new Intl.NumberFormat('es-ES', { ...euroOptions, minimumFractionDigits: 0 });
+const centsEuroFormat = new Intl.NumberFormat('es-ES', { ...euroOptions, minimumFractionDigits: 2 });
+
 export function formatPrice(amount: number): string {
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(amount);
+  const formatter = Number.isInteger(amount) ? wholeEuroFormat : centsEuroFormat;
+  return formatter.format(amount);
 }
 
 export function formatDate(date: string | Date): string {

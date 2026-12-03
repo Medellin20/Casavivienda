@@ -81,3 +81,48 @@ test('the listing action sends an empty photo list and requests publication in o
   assert.equal(Object.values(args.listing).length, 23);
   assert(Object.values(args.listing).every((value) => value === null));
 });
+
+test('publishing from the list makes a draft visible without resetting other statuses', async () => {
+  let listing = { id: 'listing', status: 'draft', is_published: false };
+  const { togglePropertyPublish, updatePropertyStatus } = load('actions/admin-properties.ts', {
+    zod: require('zod'),
+    '@/lib/data/revalidate-status': { revalidateStatusViews: () => {} },
+    '@/lib/auth/require-admin': { hasAdminSession: async () => true },
+    '@/lib/data/history': { logAdminAction: async () => {} },
+    '@/lib/validations/property': {},
+    '@/lib/supabase/admin': {
+      createAdminClient: () => ({
+        from: () => ({
+          update: (patch) => {
+            const filters = [];
+            const apply = async () => {
+              if (!filters.every((matches) => matches(listing))) return { data: null };
+              listing = { ...listing, ...patch };
+              return { data: { id: listing.id } };
+            };
+            return {
+              eq(key, value) { filters.push((row) => row[key] === value); return this; },
+              neq(key, value) { filters.push((row) => row[key] !== value); return this; },
+              select() { return { single: apply, maybeSingle: apply }; },
+            };
+          },
+        }),
+      }),
+    },
+  });
+
+  assert.equal((await togglePropertyPublish(listing.id, true)).success, true);
+  assert.deepEqual(listing, { id: 'listing', status: 'available', is_published: true });
+  await updatePropertyStatus(listing.id, 'reserved');
+  await togglePropertyPublish(listing.id, false);
+  await togglePropertyPublish(listing.id, true);
+  assert.equal(listing.status, 'reserved');
+  await updatePropertyStatus(listing.id, 'draft');
+  assert.equal(listing.is_published, false);
+});
+
+test('listing prices retain cents and Spanish separators', () => {
+  const { formatPrice } = load('lib/utils/format.ts', {});
+  assert.equal(formatPrice(1250.5).replace(/\s/g, ' '), '1.250,50 €');
+  assert.equal(formatPrice(1250).replace(/\s/g, ' '), '1.250 €');
+});

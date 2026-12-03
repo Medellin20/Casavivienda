@@ -22,7 +22,7 @@ export default async function EditPropertyPage({ params }: { params: { id: strin
           <ArrowLeft className="h-4 w-4" />
           Volver a las viviendas
         </Link>
-        {property.is_published && (
+        {property.is_published && property.status !== 'draft' && (
           <Link
             href={`/appartements/${property.slug}`}
             target="_blank"
@@ -34,7 +34,7 @@ export default async function EditPropertyPage({ params }: { params: { id: strin
         )}
       </div>
 
-      <h1 className="mb-6 text-2xl font-extrabold text-ink-900">{property.title || 'Modifier l’annonce'}</h1>
+      <h1 className="mb-6 text-2xl font-extrabold text-ink-900">{property.title || 'Editar el anuncio'}</h1>
       <div className="max-w-4xl">
         <PropertyForm property={property} initialPhotos={property.property_photos} />
       </div>
