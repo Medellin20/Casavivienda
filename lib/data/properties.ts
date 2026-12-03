@@ -5,14 +5,14 @@ import type { PropertyFilters } from '@/types';
 const PAGE_SIZE = 9;
 
 function mapRelations(row: any): PropertyWithRelations {
-  const images: PropertyImage[] = (row.property_images ?? []).sort(
-    (a: PropertyImage, b: PropertyImage) => a.sort_order - b.sort_order
+  const images: PropertyImage[] = (row.property_photos ?? []).sort(
+    (a: PropertyImage, b: PropertyImage) => a.position - b.position
   );
   const amenities: Amenity[] = (row.property_amenities ?? [])
     .map((pa: any) => pa.amenities)
     .filter(Boolean);
 
-  return { ...row, property_images: images, amenities };
+  return { ...row, property_photos: images, amenities };
 }
 
 /** Liste paginée + filtrée des biens PUBLIÉS pour le catalogue public. */
@@ -25,7 +25,7 @@ export async function getPublishedProperties(filters: PropertyFilters = {}) {
   let query = supabase
     .from('properties')
     .select(
-      `*, property_images(*), property_amenities(amenities(*))`,
+      `*, property_photos(*), property_amenities(amenities(*))`,
       { count: 'exact' }
     )
     .eq('is_published', true)
@@ -35,20 +35,20 @@ export async function getPublishedProperties(filters: PropertyFilters = {}) {
   query = query.order('city', { ascending: true });
 
   if (filters.city) query = query.eq('city', filters.city);
-  if (filters.minPrice) query = query.gte('monthly_price', filters.minPrice);
-  if (filters.maxPrice) query = query.lte('monthly_price', filters.maxPrice);
+  if (filters.minPrice) query = query.gte('price', filters.minPrice);
+  if (filters.maxPrice) query = query.lte('price', filters.maxPrice);
   if (filters.bedrooms) query = query.gte('bedrooms', filters.bedrooms);
   if (filters.propertyType) query = query.eq('property_type', filters.propertyType);
 
   switch (filters.sort) {
     case 'price_asc':
-      query = query.order('monthly_price', { ascending: true });
+      query = query.order('price', { ascending: true });
       break;
     case 'price_desc':
-      query = query.order('monthly_price', { ascending: false });
+      query = query.order('price', { ascending: false, nullsFirst: false });
       break;
     case 'surface':
-      query = query.order('surface_m2', { ascending: false });
+      query = query.order('surface', { ascending: false, nullsFirst: false });
       break;
     case 'recent':
     default:
@@ -77,7 +77,7 @@ export async function getPropertyBySlug(slug: string): Promise<PropertyWithRelat
 
   const { data, error } = await supabase
     .from('properties')
-    .select(`*, property_images(*), property_amenities(amenities(*))`)
+    .select(`*, property_photos(*), property_amenities(amenities(*))`)
     .eq('slug', slug)
     .eq('is_published', true)
     .neq('status', 'draft')
@@ -89,11 +89,12 @@ export async function getPropertyBySlug(slug: string): Promise<PropertyWithRelat
 
 /** Biens similaires : même ville, statut disponible, en excluant le bien courant. */
 export async function getSimilarProperties(property: Property, limit = 3) {
+  if (!property.city) return [];
   const supabase = createClient();
 
   const { data, error } = await supabase
     .from('properties')
-    .select(`*, property_images(*), property_amenities(amenities(*))`)
+    .select(`*, property_photos(*), property_amenities(amenities(*))`)
     .eq('is_published', true)
     .eq('city', property.city)
     .neq('id', property.id)
@@ -116,7 +117,7 @@ export async function getAvailableCities(): Promise<string[]> {
   const { data, error } = await query;
 
   if (error || !data) return [];
-  return Array.from(new Set(data.map((r) => r.city))).sort((a, b) => a.localeCompare(b, 'es-ES'));
+  return Array.from(new Set(data.flatMap(({ city }) => city ? [city] : []))).sort((a, b) => a.localeCompare(b, 'es-ES'));
 }
 
 /** Villes ayant au moins un logement publié, avec leur nombre d'annonces. */
@@ -131,7 +132,9 @@ export async function getAvailableCityCounts(): Promise<{ city: string; count: n
 
   if (error || !data) return [];
   const counts = new Map<string, number>();
-  for (const row of data) counts.set(row.city, (counts.get(row.city) ?? 0) + 1);
+  for (const { city } of data) {
+    if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
+  }
   return Array.from(counts, ([city, count]) => ({ city, count }))
     .sort((a, b) => a.city.localeCompare(b.city, 'es-ES'));
 }
@@ -141,7 +144,7 @@ export async function getFeaturedProperties(limit = 6) {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('properties')
-    .select(`*, property_images(*), property_amenities(amenities(*))`)
+    .select(`*, property_photos(*), property_amenities(amenities(*))`)
     .eq('is_published', true)
     .neq('status', 'draft')
     .order('is_featured', { ascending: false })

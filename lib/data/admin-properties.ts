@@ -12,14 +12,14 @@ export function buildPropertySearchFilter(search: string) {
   // Quote PostgREST values and escape LIKE wildcards so input stays literal.
   const pattern = `%${search.replace(/[\\%_*]/g, '\\$&')}%`;
   const value = JSON.stringify(pattern);
-  const filters = ['title', 'city', 'neighborhood', 'address', 'postal_code', 'slug']
+  const filters = ['title', 'city', 'district', 'sub_district', 'address', 'postal_code', 'slug']
     .map((column) => `${column}.ilike.${value}`);
   if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(search)) {
     filters.push(`id.eq.${search}`);
   }
   const price = search.replace(/€/g, '').replace(/\s/g, '').replace(',', '.');
   if (/^\d+(?:\.\d{1,2})?$/.test(price) && Number.isFinite(Number(price))) {
-    filters.push(`monthly_price.eq.${Number(price)}`);
+    filters.push(`price.eq.${Number(price)}`);
   }
   return filters.join(',');
 }
@@ -33,7 +33,7 @@ export async function getAllPropertiesAdmin(params: AdminPropertiesParams = {}) 
 
   let query = supabase
     .from('properties')
-    .select('*, property_images(id, url, is_primary)', { count: 'exact' })
+    .select('*, property_photos(id, url, is_main)', { count: 'exact' })
     .order('created_at', { ascending: false });
 
   const search = params.search?.trim();
@@ -55,16 +55,10 @@ export async function getPropertyByIdAdmin(id: string) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('properties')
-    .select('*, property_images(*), property_amenities(amenity_id)')
+    .select('*, property_photos(*)')
     .eq('id', id)
     .maybeSingle();
 
   if (error || !data) return null;
   return data;
-}
-
-export async function getAllAmenities() {
-  const supabase = createAdminClient();
-  const { data } = await supabase.from('amenities').select('*').order('label_fr');
-  return data ?? [];
 }

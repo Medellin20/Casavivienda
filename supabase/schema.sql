@@ -12,7 +12,7 @@ create extension if not exists "pgcrypto";
 -- -----------------------------------------------------------------------------
 
 create type property_status as enum ('draft', 'available', 'reserved', 'rented', 'unavailable');
-create type property_type as enum ('appartement', 'studio', 'maison', 'chambre', 'loft', 'duplex');
+create type property_type as enum ('appartement', 'studio', 'maison', 'chambre', 'loft', 'duplex', 'villa', 'terrain');
 
 create type viewing_status as enum (
   'pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'completed'
@@ -78,38 +78,43 @@ create unique index clients_email_idx on clients (lower(email));
 create table properties (
   id uuid primary key default gen_random_uuid(),
   slug text not null unique,
-  title text not null,
-  description text not null default '',
-  property_type property_type not null default 'appartement',
+  title text,
+  description text,
+  property_type property_type,
+
+  price_period text check (price_period in ('mois', 'semaine', 'nuit', 'total')),
+  transaction_type text check (transaction_type in ('Location', 'Vente')),
+  availability text check (availability in ('Sans restriction', 'Immédiate', 'À partir d''une date')),
+  sub_district text,
 
   -- Localisation
-  address text,                -- adresse complète, masquée au public tant que non visitée
-  city text not null,
+  address text, -- adresse affichée sur la fiche si renseignée
+  city text,
   postal_code text,
-  neighborhood text,
+  district text,
   latitude numeric(9, 6),
   longitude numeric(9, 6),
 
   -- Prix
-  monthly_price numeric(10, 2) not null,
-  service_charges numeric(10, 2) not null default 0,
-  deposit_amount numeric(10, 2) not null default 0,
-  viewing_fee numeric(10, 2) not null default 0,
+  price numeric(10, 2),
+  service_charges numeric(10, 2),
+  deposit_amount numeric(10, 2),
+  viewing_fee numeric(10, 2),
 
   -- Caractéristiques
-  surface_m2 numeric(6, 2) not null,
-  bedrooms integer not null default 1,
-  bathrooms integer not null default 1,
+  surface numeric,
+  bedrooms integer,
+  bathrooms integer,
   rooms integer,
   floor integer,
   floors_count integer,
   volume_m3 numeric(8, 2),
-  contract_type text not null default 'Période indéterminée',
-  interior_type text not null default 'Non meublé',
-  maintenance_condition text not null default 'Bien',
-  construction_type text not null default 'Bâtiment existant',
+  contract_type text,
+  interior_type text,
+  condition text,
+  construction_type text,
   construction_year integer,
-  energy_label text,
+  energy_class text,
   availability_details text,
   rental_type text,
   orientation text,
@@ -118,18 +123,18 @@ create table properties (
   building_age text,
   energy_consumption numeric check (energy_consumption >= 0),
   emissions_label text check (emissions_label in ('A', 'B', 'C', 'D', 'E', 'F', 'G')),
-  emissions_amount numeric check (emissions_amount >= 0),
-  has_elevator boolean not null default false,
-  has_balcony boolean not null default false,
-  has_terrace boolean not null default false,
-  has_parking boolean not null default false,
-  has_garage boolean not null default false,
-  has_garden boolean not null default false,
-  is_furnished boolean not null default false,
+  emissions numeric check (emissions >= 0),
+  elevator boolean,
+  has_balcony boolean,
+  has_terrace boolean,
+  has_parking boolean,
+  has_garage boolean,
+  has_garden boolean,
+  furnished boolean,
 
   -- Disponibilité
   available_from date,
-  minimum_stay_months integer default 12,
+  minimum_stay_months integer,
 
   -- Statut / visibilité
   status property_status not null default 'draft',
@@ -145,26 +150,26 @@ create table properties (
 create index properties_city_idx on properties (city);
 create index properties_status_idx on properties (status);
 create index properties_published_idx on properties (is_published) where is_published = true;
-create index properties_price_idx on properties (monthly_price);
+create index properties_price_idx on properties (price);
 create index properties_created_idx on properties (created_at desc);
 
 -- -----------------------------------------------------------------------------
 -- PROPERTY IMAGES
 -- -----------------------------------------------------------------------------
 
-create table property_images (
+create table property_photos (
   id uuid primary key default gen_random_uuid(),
   property_id uuid not null references properties(id) on delete cascade,
   storage_path text not null,        -- chemin dans le bucket property-images
   url text not null,                 -- URL publique complète (cache)
   alt_text text,
-  is_primary boolean not null default false,
-  sort_order integer not null default 0,
+  is_main boolean not null default false,
+  position integer not null default 0,
   created_at timestamptz not null default now()
 );
 
-create index property_images_property_idx on property_images (property_id, sort_order);
-create unique index property_images_one_primary_idx on property_images (property_id) where is_primary = true;
+create index property_images_property_idx on property_photos (property_id, position);
+create unique index property_images_one_primary_idx on property_photos (property_id) where is_main = true;
 
 -- -----------------------------------------------------------------------------
 -- AMENITIES (catalogue) + PROPERTY_AMENITIES (liaison)
@@ -431,26 +436,6 @@ create trigger trg_bank_settings_updated_at before update on bank_settings
   for each row execute function set_updated_at();
 
 -- -----------------------------------------------------------------------------
--- TRIGGER : un seul visuel principal par bien (met les autres à false)
--- -----------------------------------------------------------------------------
-
-create or replace function enforce_single_primary_image()
-returns trigger as $$
-begin
-  if new.is_primary then
-    update property_images
-      set is_primary = false
-      where property_id = new.property_id and id <> new.id;
-  end if;
-  return new;
-end;
-$$ language plpgsql;
-
-create trigger trg_single_primary_image
-  before insert or update on property_images
-  for each row execute function enforce_single_primary_image();
-
--- -----------------------------------------------------------------------------
 -- STORAGE BUCKET : property-images (public en lecture)
 -- -----------------------------------------------------------------------------
 
@@ -462,3 +447,85 @@ on conflict (id) do nothing;
 insert into storage.buckets (id, name, public)
 values ('payment-proofs', 'payment-proofs', false)
 on conflict (id) do nothing;
+
+create or replace function public.save_property_listing(
+  listing_id uuid, listing jsonb, photos jsonb, publish boolean, editing boolean, expected_revision timestamptz
+) returns text[] language plpgsql set search_path = public, pg_temp as $$
+declare
+  values_to_save public.properties := jsonb_populate_record(null::public.properties, listing);
+  current_revision timestamptz;
+  removed_paths text[];
+  photo record;
+begin
+  if editing then
+    select updated_at into current_revision from public.properties where id = listing_id for update;
+    if not found or current_revision is distinct from expected_revision then
+      raise exception 'Listing changed' using errcode = '40001';
+    end if;
+  else
+    insert into public.properties (id, slug) values (listing_id, listing_id::text);
+  end if;
+
+  update public.properties set
+    price = values_to_save.price,
+    price_period = values_to_save.price_period,
+    transaction_type = values_to_save.transaction_type,
+    bedrooms = values_to_save.bedrooms,
+    bathrooms = values_to_save.bathrooms,
+    surface = values_to_save.surface,
+    floor = values_to_save.floor,
+    title = values_to_save.title,
+    description = values_to_save.description,
+    property_type = values_to_save.property_type,
+    availability = values_to_save.availability,
+    rental_type = values_to_save.rental_type,
+    hot_water = values_to_save.hot_water,
+    condition = values_to_save.condition,
+    building_age = values_to_save.building_age,
+    elevator = values_to_save.elevator,
+    furnished = values_to_save.furnished,
+    energy_class = values_to_save.energy_class,
+    emissions = values_to_save.emissions,
+    address = values_to_save.address,
+    district = values_to_save.district,
+    sub_district = values_to_save.sub_district,
+    city = values_to_save.city,
+    status = case when publish and status = 'draft' then 'available'::public.property_status else status end,
+    is_published = is_published or publish
+  where id = listing_id;
+
+  with removed as (
+    delete from public.property_photos
+    where property_id = listing_id
+      and not exists (select 1 from jsonb_array_elements(photos) as p where p->>'id' = property_photos.id::text)
+    returning storage_path
+  )
+  select coalesce(array_agg(storage_path) filter (where storage_path not like 'imagekit:%'), '{}')
+  into removed_paths from removed;
+
+  update public.property_photos set is_main = false where property_id = listing_id and is_main;
+
+  for photo in select value as item, (ordinality - 1)::integer as idx
+    from jsonb_array_elements(photos) with ordinality
+  loop
+    update public.property_photos
+    set position = photo.idx, is_main = (photo.item->>'is_main')::boolean
+    where property_id = listing_id and id = (photo.item->>'id')::uuid;
+    if not found then
+      if photo.item->>'storage_path' is null or not exists (
+        select 1 from storage.objects
+        where bucket_id = 'property-images' and name = photo.item->>'storage_path'
+      ) then
+        raise exception 'Photo unavailable';
+      end if;
+      insert into public.property_photos (id, property_id, storage_path, url, position, is_main)
+      values ((photo.item->>'id')::uuid, listing_id, photo.item->>'storage_path', photo.item->>'url',
+              photo.idx, (photo.item->>'is_main')::boolean);
+    end if;
+  end loop;
+
+  return removed_paths;
+end;
+$$;
+revoke all on function public.save_property_listing(uuid, jsonb, jsonb, boolean, boolean, timestamptz) from public, anon, authenticated;
+grant execute on function public.save_property_listing(uuid, jsonb, jsonb, boolean, boolean, timestamptz) to service_role;

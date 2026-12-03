@@ -15,21 +15,22 @@ function isNew(createdAt: string) {
 
 export function PropertyCard({ property }: { property: PropertyWithRelations }) {
   const primaryImage =
-    property.property_images.find((img) => img.is_primary) ?? property.property_images[0];
+    property.property_photos.find((img) => img.is_main) ?? property.property_photos[0];
   const statusMeta = PROPERTY_STATUS_LABELS[property.status];
   const availableNow =
-    !property.available_from || new Date(property.available_from) <= new Date();
+    property.availability === 'Immédiate' || (property.available_from && new Date(property.available_from) <= new Date());
 
   return (
     <Link
       href={`/appartements/${property.slug}`}
+      aria-label={property.title || 'Ver vivienda'}
       className="group block overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-soft transition-all duration-300 hover:-translate-y-1 hover:shadow-lifted"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-ink-100">
         {primaryImage ? (
           <Image
             src={primaryImage.url}
-            alt={primaryImage.alt_text || property.title}
+            alt={primaryImage.alt_text || property.title || ''}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
             className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -56,36 +57,29 @@ export function PropertyCard({ property }: { property: PropertyWithRelations }) 
       </div>
 
       <div className="p-4 sm:p-5">
-        <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-canal-600">
-          <MapPin className="h-3.5 w-3.5" />
-          {property.neighborhood ? `${property.neighborhood}, ${property.city}` : property.city}
-        </div>
+        {(property.district || property.city) && (
+          <div className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-canal-600">
+            <MapPin className="h-3.5 w-3.5" />
+            {[property.district, property.city].filter(Boolean).join(', ')}
+          </div>
+        )}
 
-        <h3 className="mt-1.5 truncate text-base font-bold text-ink-900 sm:text-lg">
-          {property.title}
-        </h3>
+        {property.title && <h3 className="mt-1.5 truncate text-base font-bold text-ink-900 sm:text-lg">{property.title}</h3>}
 
-        <div className="mt-2 flex items-baseline gap-1">
-          <span className="text-xl font-extrabold text-ink-900">
-            {formatPrice(property.monthly_price)}
-          </span>
-          <span className="text-sm text-ink-400">/ mes</span>
-        </div>
+        {(property.price !== null || property.price_period) && (
+          <div className="mt-2 flex items-baseline gap-1">
+            {property.price !== null && <span className="text-xl font-extrabold text-ink-900">{formatPrice(property.price)}</span>}
+            {property.price_period && <span className="text-sm text-ink-500">{property.price_period}</span>}
+          </div>
+        )}
 
-        <div className="mt-3 flex items-center gap-4 border-t border-ink-100 pt-3 text-sm text-ink-500">
-          <span className="flex items-center gap-1.5">
-            <BedDouble className="h-4 w-4 text-ink-400" />
-            {property.bedrooms}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Bath className="h-4 w-4 text-ink-400" />
-            {property.bathrooms}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Ruler className="h-4 w-4 text-ink-400" />
-            {formatSurface(property.surface_m2)}
-          </span>
-        </div>
+        {[property.bedrooms, property.bathrooms, property.surface].some((value) => value !== null) && (
+          <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-ink-100 pt-3 text-sm text-ink-500">
+            {property.bedrooms !== null && <span className="flex items-center gap-1.5"><BedDouble size={16} />{property.bedrooms}</span>}
+            {property.bathrooms !== null && <span className="flex items-center gap-1.5"><Bath size={16} />{property.bathrooms}</span>}
+            {property.surface !== null && <span className="flex items-center gap-1.5"><Ruler size={16} />{formatSurface(property.surface)}</span>}
+          </div>
+        )}
 
         {property.available_from && (
           <p className={cn('mt-2.5 text-xs text-ink-400')}>

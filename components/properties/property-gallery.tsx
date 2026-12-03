@@ -1,156 +1,73 @@
 'use client';
 
-import * as React from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
-import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import type { PropertyImage } from '@/types/database';
-import { cn } from '@/lib/utils/cn';
 
-export function PropertyGallery({ images, title }: { images: PropertyImage[]; title: string }) {
-  const [active, setActive] = React.useState(0);
-  const [fullscreen, setFullscreen] = React.useState(false);
+export function PropertyGallery({ images, title }: { images: PropertyImage[]; title: string | null }) {
+  const [active, setActive] = useState(0);
+  const track = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  if (!images.length) return null;
 
-  function next() {
-    setActive((i) => (i + 1) % images.length);
-  }
-  function prev() {
-    setActive((i) => (i - 1 + images.length) % images.length);
-  }
-
-  React.useEffect(() => {
-    if (!fullscreen) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setFullscreen(false);
-      if (e.key === 'ArrowRight') next();
-      if (e.key === 'ArrowLeft') prev();
-    }
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fullscreen]);
-
-  if (images.length === 0) {
-    return (
-      <div className="flex aspect-[16/10] w-full items-center justify-center rounded-2xl bg-ink-100 text-ink-300">
-        No hay fotos disponibles
-      </div>
-    );
+  function goTo(index: number) {
+    const slide = (index + images.length) % images.length;
+    const scroller = track.current;
+    if (scroller) scroller.scrollLeft = scroller.clientWidth * slide;
+    setActive(slide);
   }
 
   return (
-    <div>
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-ink-100">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={active}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="absolute inset-0"
-          >
-            <Image
-              src={images[active].url}
-              alt={images[active].alt_text || title}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 66vw"
-              className="object-cover"
-            />
-          </motion.div>
-        </AnimatePresence>
-
-        {images.length > 1 && (
-          <>
-            <button
-              onClick={prev}
-              aria-label="Imagen anterior"
-              className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-ink-700 shadow-soft transition-transform hover:scale-105"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              onClick={next}
-              aria-label="Imagen siguiente"
-              className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-ink-700 shadow-soft transition-transform hover:scale-105"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </>
-        )}
-
-        <button
-          onClick={() => setFullscreen(true)}
-          className="absolute bottom-3 right-3 flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink-700 shadow-soft"
-        >
-          <Expand className="h-3.5 w-3.5" />
-          {active + 1} / {images.length}
-        </button>
+    <div className="relative overflow-hidden rounded-2xl bg-ink-100" aria-label="Photos de l’annonce">
+      <div ref={track} tabIndex={images.length > 1 ? 0 : undefined}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          goTo(active + (event.key === 'ArrowLeft' ? -1 : 1));
+        }}
+        onScroll={(event) => {
+          const { scrollLeft, clientWidth } = event.currentTarget;
+          if (clientWidth) setActive(Math.min(images.length - 1, Math.max(0, Math.round(scrollLeft / clientWidth))));
+        }}
+        className="flex aspect-[4/3] snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:aspect-[16/9]">
+        {images.map((image, index) => (
+          <div key={image.id} className="relative w-full shrink-0 snap-start">
+            <Image src={image.url} alt={image.alt_text || title || `Photo ${index + 1}`}
+              fill priority={index === 0} sizes="(max-width: 1024px) 100vw, 960px" className="object-cover" />
+          </div>
+        ))}
       </div>
-
       {images.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {images.map((img, i) => (
-            <button
-              key={img.id}
-              onClick={() => setActive(i)}
-              className={cn(
-                'relative h-16 w-20 shrink-0 overflow-hidden rounded-lg ring-2 transition-all',
-                i === active ? 'ring-ink-700' : 'ring-transparent opacity-70 hover:opacity-100'
-              )}
-            >
-              <Image src={img.url} alt="" fill sizes="80px" className="object-cover" />
-            </button>
-          ))}
-        </div>
+        <>
+          <button type="button" onClick={() => goTo(active - 1)} aria-label="Photo précédente"
+            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow"><ChevronLeft /></button>
+          <button type="button" onClick={() => goTo(active + 1)} aria-label="Photo suivante"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-2 shadow"><ChevronRight /></button>
+        </>
       )}
-
-      <AnimatePresence>
-        {fullscreen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-ink-950/95 p-4"
-          >
-            <button
-              onClick={() => setFullscreen(false)}
-              aria-label="Cerrar"
-              className="absolute right-5 top-5 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <button
-              onClick={prev}
-              aria-label="Imagen anterior"
-              className="absolute left-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <div className="relative h-[80vh] w-full max-w-5xl">
-              <Image
-                src={images[active].url}
-                alt={images[active].alt_text || title}
-                fill
-                sizes="100vw"
-                className="object-contain"
-              />
-            </div>
-            <button
-              onClick={next}
-              aria-label="Imagen siguiente"
-              className="absolute right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <button type="button" aria-label={`Agrandir la photo ${active + 1} sur ${images.length}`}
+        onClick={() => dialog.current?.showModal()}
+        className="absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-ink-950/85 px-3 py-2 text-sm text-white">
+        <Expand size={15} /> {active + 1}/{images.length}
+      </button>
+      <dialog ref={dialog} aria-label="Photo agrandie"
+        className="fixed inset-0 h-[90dvh] max-h-none w-[96vw] max-w-none rounded-xl bg-ink-950 text-white backdrop:bg-black/80">
+        <div className="relative h-full w-full">
+          <Image src={images[active].url} alt={images[active].alt_text || title || `Photo ${active + 1}`}
+            fill sizes="96vw" className="object-contain" />
+          <button type="button" aria-label="Fermer" onClick={() => dialog.current?.close()}
+            className="absolute right-3 top-3 rounded-full bg-ink-950/85 p-2"><X /></button>
+          {images.length > 1 && (
+            <>
+              <button type="button" onClick={() => goTo(active - 1)} aria-label="Photo précédente"
+                className="absolute left-2 top-1/2 rounded-full bg-ink-950/85 p-2"><ChevronLeft /></button>
+              <button type="button" onClick={() => goTo(active + 1)} aria-label="Photo suivante"
+                className="absolute right-2 top-1/2 rounded-full bg-ink-950/85 p-2"><ChevronRight /></button>
+            </>
+          )}
+        </div>
+      </dialog>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -21,7 +22,7 @@ export default async function ReactToPropertyPage({ params }: { params: { slug: 
           ¿Cómo quiere seguir adelante?
         </h1>
         <div className="mt-9 grid gap-5 sm:grid-cols-2">
-          <Choice href={`/appartements/${property.slug}/reserver`} icon={CreditCard} title="Reserva" description="Envíe su expediente para alquilar este alojamiento." />
+          {getMonthlyReservationFee(property) !== null && <Choice href={`/appartements/${property.slug}/reserver`} icon={CreditCard} title="Reserva" description="Envíe su expediente para alquilar este alojamiento." />}
           <Choice href={`/appartements/${property.slug}/visite`} icon={CalendarDays} title="Visita" description="Solicita un horario para visitar esta vivienda." />
         </div>
       </div>

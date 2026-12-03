@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { getPropertyBySlug } from '@/lib/data/properties';
 import { ReservationForm } from '@/components/forms/reservation-form';
 import { formatPrice } from '@/lib/utils/format';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import { getSiteSettings } from '@/lib/data/site-settings';
 
 export const metadata: Metadata = { title: 'Reservar esta vivienda' };
@@ -17,7 +18,10 @@ export default async function ReservationPage({ params }: { params: { slug: stri
   ]);
   if (!property) notFound();
 
-  const primaryImage = property.property_images.find((i) => i.is_primary) ?? property.property_images[0];
+  const fee = getMonthlyReservationFee(property);
+  if (fee === null) notFound();
+
+  const primaryImage = property.property_photos.find((i) => i.is_main) ?? property.property_photos[0];
 
   return (
     <div className="container-app py-6 sm:py-14">
@@ -35,14 +39,14 @@ export default async function ReservationPage({ params }: { params: { slug: stri
             <h1 className="text-display-sm font-extrabold text-ink-900">Reservar esta vivienda</h1>
             <p className="mt-1.5 text-ink-500">{property.title}</p>
             <div className="mt-5 rounded-xl border border-canal-200 bg-canal-50 p-4 text-sm leading-relaxed text-canal-800">
-              <strong>Gastos de reserva: {formatPrice(property.monthly_price / 2)}.</strong>{' '}
+              <strong>Gastos de reserva: {formatPrice(fee)}.</strong>{' '}
               Este importe equivale a la mitad de un mes de alquiler. Completa tu expediente y usa el enlace de pago del segundo paso.
             </div>
             <div className="mt-8">
               <ReservationForm
                 propertyId={property.id}
-                propertyTitle={property.title}
-                reservationFee={formatPrice(property.monthly_price / 2)}
+                propertyTitle={property.title ?? ''}
+                reservationFee={formatPrice(fee)}
                 confirmationUrl={`/appartements/${property.slug}/reserver/confirmation`}
               />
             </div>
@@ -53,13 +57,13 @@ export default async function ReservationPage({ params }: { params: { slug: stri
           <div className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-soft">
             {primaryImage && (
               <div className="relative aspect-[4/3] w-full">
-                <Image src={primaryImage.url} alt={property.title} fill className="object-cover" />
+                <Image src={primaryImage.url} alt={property.title ?? ''} fill className="object-cover" />
               </div>
             )}
             <div className="p-5">
               <h2 className="font-bold text-ink-900">{property.title}</h2>
               <p className="mt-1 text-sm text-ink-500">
-                {property.neighborhood ? `${property.neighborhood}, ` : ''}
+                {property.district ? `${property.district}, ` : ''}
                 {property.city}
               </p>
             </div>

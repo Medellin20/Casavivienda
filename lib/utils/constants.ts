@@ -16,6 +16,8 @@ export const PROPERTY_TYPES = [
   { value: 'chambre', label: 'Habitación' },
   { value: 'loft', label: 'Loft' },
   { value: 'duplex', label: 'Dúplex' },
+  { value: 'villa', label: 'Villa' },
+  { value: 'terrain', label: 'Terreno' },
 ] as const;
 
 export const PROPERTY_STATUS_LABELS: Record<string, { label: string; colorClass: string }> = {

@@ -39,23 +39,45 @@ test('admin actions reject duplicate clicks while awaiting the server and unlock
   assert.equal(calls, 2);
 });
 
-test('photo ordering reports database failures and scopes every update to the property', async () => {
-  const filters = [];
-  const invalidations = [];
-  const query = {
-    update: () => query,
-    eq: (...args) => { filters.push(args); return query; },
-    select: () => query,
-    single: async () => ({ error: { message: 'database unavailable' } }),
-  };
-  const { reorderPropertyImages } = load('actions/admin-images.ts', {
-    'node:crypto': require('node:crypto'),
-    'next/cache': { revalidatePath: (...args) => invalidations.push(args) },
-    '@/lib/supabase/admin': { createAdminClient: () => ({ from: () => query }) },
-    '@/lib/data/history': { logAdminAction: async () => {} },
+
+test('the listing action rejects unauthenticated attempts before calling Supabase', async () => {
+  const { saveProperty } = load('actions/admin-properties.ts', {
+    zod: require('zod'),
+    '@/lib/data/revalidate-status': {},
+    '@/lib/supabase/admin': { createAdminClient: () => assert.fail('unauthenticated database call') },
+    '@/lib/auth/require-admin': { hasAdminSession: async () => false },
+    '@/lib/data/history': {},
+    '@/lib/validations/property': {},
   });
-  const result = await reorderPropertyImages('property-1', ['photo-1', 'photo-2']);
-  assert.equal(result.success, false);
-  assert.equal(filters.filter(([key, value]) => key === 'property_id' && value === 'property-1').length, 2);
-  assert.equal(invalidations.length, 1);
+  assert.equal((await saveProperty({}, {})).success, false);
+});
+
+test('the listing action sends an empty photo list and requests publication in one call', async () => {
+  let args;
+  const propertySchema = load('lib/validations/property.ts', { zod: require('zod') });
+  const { saveProperty } = load('actions/admin-properties.ts', {
+    zod: require('zod'),
+    '@/lib/data/revalidate-status': { revalidateStatusViews: () => {} },
+    '@/lib/supabase/admin': {
+      createAdminClient: () => ({
+        storage: { from: () => ({}) },
+        rpc: async (name, options) => {
+          assert.equal(name, 'save_property_listing');
+          args = options;
+          return { data: [] };
+        },
+      }),
+    },
+    '@/lib/auth/require-admin': { hasAdminSession: async () => true },
+    '@/lib/data/history': { logAdminAction: async () => {} },
+    '@/lib/validations/property': propertySchema,
+  });
+  const id = '93ec6b61-85dc-4dc6-b624-345805d73772';
+  const result = await saveProperty({}, { id, revision: null, publish: true, photos: [], mainId: null });
+  assert.equal(result.success, true);
+  assert.equal(args.listing_id, id);
+  assert.equal(args.publish, true);
+  assert.equal(args.photos.length, 0);
+  assert.equal(Object.values(args.listing).length, 23);
+  assert(Object.values(args.listing).every((value) => value === null));
 });

@@ -81,6 +81,8 @@ Ces scripts initialisent un catalogue vide, sans photos, clients, dossiers, mess
 
 Sur une base existante, déployez d’abord la version qui sélectionne explicitement les réglages publics, puis exécutez [la migration de confidentialité du téléphone](supabase/migrations/20261202_hide_agency_phone.sql). Pour une nouvelle base, les permissions sont déjà incluses dans `rls_policies.sql`.
 
+Pour mettre à jour une base existante, appliquez [la migration du formulaire d’annonce](supabase/migrations/202612030001_optional_property_listing.sql) avant de déployer le nouveau code. Elle conserve les identifiants des annonces et les photos existantes.
+
 ### 4. Configurer Supabase Storage
 
 Les scripts SQL créent automatiquement les buckets nécessaires :
@@ -131,7 +133,7 @@ components/
   layout/               Navbar, Footer
   properties/           PropertyCard, PropertyGrid, Gallery, Filters…
   forms/                Formulaires de visite, réservation, contact, garantie…
-  admin/                Sidebar, PropertyForm, ImageUploader, StatCard…
+  admin/                Sidebar, PropertyForm, StatCard…
   shared/               Composants partagés (BankTransferInstructions, StatusTimeline, Accordion…)
 
 lib/

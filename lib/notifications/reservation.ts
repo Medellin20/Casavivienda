@@ -48,7 +48,7 @@ export async function notifyAdminOfReservation(
         property,
         await getAmenityLabels(property.id)
       ),
-      'Gastos de reserva (50 % del alquiler)': `${property.monthly_price / 2} €`,
+      'Gastos de reserva (50 % del alquiler)': property.price === null || property.price_period !== 'mois' ? undefined : `${property.price / 2} €`,
       Cliente: `${client.first_name} ${client.last_name}`,
       'Correo electrónico': client.email,
       Teléfono: client.phone,

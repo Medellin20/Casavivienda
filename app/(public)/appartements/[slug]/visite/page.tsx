@@ -13,7 +13,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
   const property = await getPropertyBySlug(params.slug);
   if (!property) notFound();
 
-  const primaryImage = property.property_images.find((i) => i.is_primary) ?? property.property_images[0];
+  const primaryImage = property.property_photos.find((i) => i.is_main) ?? property.property_photos[0];
   const { viewing_fee: viewingFee } = await getSiteSettings();
 
   return (
@@ -35,7 +35,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
               <ViewingRequestForm
                 propertyId={property.id}
                 propertySlug={property.slug}
-                propertyTitle={property.title}
+                propertyTitle={property.title ?? ''}
                 confirmationUrl={`/appartements/${property.slug}/visite/confirmation`}
                 viewingFee={viewingFee}
               />
@@ -47,13 +47,13 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
           <div className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-soft">
             {primaryImage && (
               <div className="relative aspect-[4/3] w-full">
-                <Image src={primaryImage.url} alt={property.title} fill className="object-cover" />
+                <Image src={primaryImage.url} alt={property.title ?? ''} fill className="object-cover" />
               </div>
             )}
             <div className="p-5">
               <h2 className="font-bold text-ink-900">{property.title}</h2>
               <p className="mt-1 text-sm text-ink-500">
-                {property.neighborhood ? `${property.neighborhood}, ` : ''}
+                {property.district ? `${property.district}, ` : ''}
                 {property.city}
               </p>
             </div>

@@ -21,9 +21,9 @@ export function PropertyGrid({ properties }: { properties: PropertyWithRelations
   );
   const grouped = Array.from(
     properties.reduce((groups, property) => {
-      const cityProperties = groups.get(property.city) ?? [];
+      const cityProperties = groups.get(property.city ?? '') ?? [];
       cityProperties.push(property);
-      groups.set(property.city, cityProperties);
+      groups.set(property.city ?? '', cityProperties);
       return groups;
     }, new Map<string, PropertyWithRelations[]>())
   ).sort(([cityA], [cityB]) =>
@@ -34,8 +34,8 @@ export function PropertyGrid({ properties }: { properties: PropertyWithRelations
   return (
     <div className="space-y-12">
       {grouped.map(([city, cityProperties]) => (
-        <section key={city} aria-labelledby={`city-${city.toLowerCase().replaceAll(' ', '-')}`}>
-          <div className="mb-5 flex items-end justify-between gap-4 border-b border-ink-100 pb-3">
+        <section key={city} aria-labelledby={city ? `city-${city.toLowerCase().replaceAll(' ', '-')}` : undefined}>
+          {city && <div className="mb-5 flex items-end justify-between gap-4 border-b border-ink-100 pb-3">
             <h2
               id={`city-${city.toLowerCase().replaceAll(' ', '-')}`}
               className="flex items-center gap-2 text-xl font-extrabold text-ink-900 sm:text-2xl"
@@ -46,7 +46,7 @@ export function PropertyGrid({ properties }: { properties: PropertyWithRelations
             <span className="text-sm text-ink-400">
               {cityProperties.length} vivienda{cityProperties.length > 1 ? 's' : ''}
             </span>
-          </div>
+          </div>}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {cityProperties.map((property, index) => (
               <div

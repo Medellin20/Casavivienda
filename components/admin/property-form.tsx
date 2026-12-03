@@ -1,568 +1,352 @@
 'use client';
 
-import { spanishLabel } from '@/lib/utils/spanish-display';
-
-import { useAdminAction } from '@/lib/hooks/use-admin-action';
-
-import * as React from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { ArrowDown, ArrowUp, GripVertical, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Wand2, Save } from 'lucide-react';
-import { propertySchema, type PropertyInput } from '@/lib/validations/property';
-import {
-  checkPropertyAvailability,
-  createProperty,
-  updateProperty,
-} from '@/actions/admin-properties';
+import { saveProperty } from '@/actions/admin-properties';
+import { propertyFieldError, propertyOptions, propertySchema, type PropertyInput } from '@/lib/validations/property';
+import { EnergyBadge } from '@/components/properties/energy-badge';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Label, FieldError } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Button } from '@/components/ui/button';
-import { PROPERTY_TYPES } from '@/lib/utils/constants';
-import { slugify } from '@/lib/utils/format';
-import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import type { Amenity, Property } from '@/types/database';
+import type { Property, PropertyImage } from '@/types/database';
 
-const PROPERTY_DETAIL_VALUES = {
-  contractType: ['Période indéterminée', 'Durée déterminée', 'Location temporaire'],
-  interiorType: ['Non meublé', 'Semi-meublé', 'Meublé'],
-  maintenanceCondition: ['Casi nuevo', 'Excellent', 'Bien', 'À rafraîchir', 'À rénover'],
-  constructionType: ['Bâtiment existant', 'Construction neuve'],
+type Field = {
+  key: keyof PropertyInput;
+  label: string;
+  kind?: 'number' | 'integer' | 'textarea' | 'checkbox';
 };
 
-const BOOLEAN_FIELDS: { key: keyof PropertyInput; label: string }[] = [
-  { key: 'hasElevator', label: 'Ascensor' },
-  { key: 'hasBalcony', label: 'Balcón' },
-  { key: 'hasTerrace', label: 'Terraza' },
-  { key: 'hasParking', label: 'Aparcamiento' },
-  { key: 'hasGarage', label: 'Garaje' },
-  { key: 'hasGarden', label: 'Jardín' },
-  { key: 'isFurnished', label: 'Amueblado' },
+const steps: { title: string; fields: Field[] }[] = [
+  { title: 'Prix et transaction', fields: [
+    { key: 'price', label: 'Prix (€)' },
+    { key: 'price_period', label: 'Périodicité' },
+    { key: 'transaction_type', label: 'Type de transaction' },
+  ] },
+  { title: 'Informations principales', fields: [
+    { key: 'bedrooms', label: 'Chambres', kind: 'integer' },
+    { key: 'bathrooms', label: 'Salles de bain', kind: 'integer' },
+    { key: 'surface', label: 'Surface (m²)', kind: 'number' },
+    { key: 'floor', label: 'Étage', kind: 'integer' },
+    { key: 'title', label: 'Titre' },
+    { key: 'description', label: 'Description', kind: 'textarea' },
+  ] },
+  { title: 'Caractéristiques', fields: [
+    { key: 'property_type', label: 'Type de bien' },
+    { key: 'availability', label: 'Disponibilité' },
+    { key: 'rental_type', label: 'Type de location' },
+    { key: 'hot_water', label: 'Eau chaude' },
+    { key: 'condition', label: 'État du bien' },
+    { key: 'building_age', label: 'Âge du bâtiment' },
+    { key: 'elevator', label: 'Ascenseur', kind: 'checkbox' },
+    { key: 'furnished', label: 'Meublé', kind: 'checkbox' },
+    { key: 'energy_class', label: 'Classe énergétique' },
+    { key: 'emissions', label: 'Émissions (kg CO₂/m²/an)', kind: 'number' },
+  ] },
+  { title: 'Emplacement', fields: [
+    { key: 'address', label: 'Adresse' },
+    { key: 'district', label: 'Quartier' },
+    { key: 'sub_district', label: 'Sous-quartier' },
+    { key: 'city', label: 'Municipalité / ville' },
+  ] },
+  { title: 'Photos de l’appartement', fields: [] },
 ];
 
-function propertyToFormValues(property: Property, amenityIds: string[]): PropertyInput {
-  return {
-    title: property.title,
-    slug: property.slug,
-    propertyType: property.property_type,
-    address: property.address ?? '',
-    city: property.city,
-    postalCode: property.postal_code ?? '',
-    neighborhood: property.neighborhood ?? '',
-    latitude: property.latitude ?? undefined,
-    longitude: property.longitude ?? undefined,
-    monthlyPrice: property.monthly_price,
-    serviceCharges: property.service_charges,
-    depositAmount: property.deposit_amount,
-    surfaceM2: property.surface_m2,
-    bedrooms: property.bedrooms,
-    bathrooms: property.bathrooms,
-    rooms: property.rooms ?? undefined,
-    floor: property.floor ?? undefined,
-    floorsCount: property.floors_count ?? undefined,
-    volumeM3: property.volume_m3 ?? undefined,
-    contractType: property.contract_type,
-    interiorType: property.interior_type,
-    maintenanceCondition: property.maintenance_condition,
-    constructionType: property.construction_type,
-    constructionYear: property.construction_year ?? undefined,
-    energyLabel: property.energy_label ?? '',
-    availabilityDetails: property.availability_details ?? '',
-    rentalType: property.rental_type ?? '',
-    orientation: property.orientation ?? '',
-    hotWater: property.hot_water ?? '',
-    heating: property.heating ?? '',
-    buildingAge: property.building_age ?? '',
-    energyConsumption: property.energy_consumption ?? undefined,
-    emissionsLabel: property.emissions_label ?? '',
-    emissionsAmount: property.emissions_amount ?? undefined,
-    hasElevator: property.has_elevator,
-    hasBalcony: property.has_balcony,
-    hasTerrace: property.has_terrace,
-    hasParking: property.has_parking,
-    hasGarage: property.has_garage,
-    hasGarden: property.has_garden,
-    isFurnished: property.is_furnished,
-    availableFrom: property.available_from ?? '',
-    minimumStayMonths: property.minimum_stay_months ?? 12,
-    status: property.status,
-    isPublished: property.is_published,
-    isFeatured: property.is_featured,
-    amenityIds,
-  };
+type Photo = { id: string; preview: string; file?: File; uploaded?: boolean };
+const priceFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const fileTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+function uploadPhoto(propertyId: string, photo: Photo, onProgress: (percent: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const params = new URLSearchParams({ property: propertyId, photo: photo.id });
+    xhr.open('POST', `/api/admin/property-photos?${params}`);
+    xhr.timeout = 120_000;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress(Math.min(99, Math.round(event.loaded / event.total * 100)));
+    };
+    const fail = () => reject(new Error(`Échec de l’envoi de « ${photo.file?.name} ».`));
+    xhr.onload = () => xhr.status === 204 ? resolve() : fail();
+    xhr.onerror = fail;
+    xhr.ontimeout = fail;
+    xhr.send(photo.file);
+  });
 }
 
-export function PropertyForm({
-  mode,
-  propertyId,
-  property,
-  currentAmenityIds,
-  amenities,
-}: {
-  mode: 'create' | 'edit';
-  propertyId?: string;
+export function PropertyForm({ property, initialPhotos = [] }: {
   property?: Property;
-  currentAmenityIds?: string[];
-  amenities: Amenity[];
+  initialPhotos?: PropertyImage[];
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useAdminAction();
-  const [slugTouched, setSlugTouched] = React.useState(mode === 'edit');
-  const [slugExists, setSlugExists] = React.useState(false);
-  const [availabilityError, setAvailabilityError] = React.useState(false);
-  const [isCheckingSlug, setIsCheckingSlug] = React.useState(false);
-
-  const {
-    register,
-    handleSubmit,
-    control,
-    watch,
-    setValue,
-    setError,
-    clearErrors,
-    formState: { errors },
-  } = useForm<PropertyInput>({
-    resolver: zodResolver(propertySchema),
-    defaultValues:
-      mode === 'edit' && property
-        ? propertyToFormValues(property, currentAmenityIds ?? [])
-        : {
-            title: '',
-            slug: '',
-            propertyType: 'appartement',
-            city: '',
-            monthlyPrice: 0,
-            serviceCharges: 0,
-            depositAmount: 0,
-            surfaceM2: 0,
-            bedrooms: 1,
-            bathrooms: 1,
-            contractType: 'Période indéterminée',
-            interiorType: 'Non meublé',
-            maintenanceCondition: 'Bien',
-            constructionType: 'Bâtiment existant',
-            hasElevator: false,
-            hasBalcony: false,
-            hasTerrace: false,
-            hasParking: false,
-            hasGarage: false,
-            hasGarden: false,
-            isFurnished: false,
-            minimumStayMonths: 12,
-            status: 'draft',
-            isPublished: false,
-            isFeatured: false,
-            amenityIds: [],
-          },
+  const [step, setStep] = useState(0);
+  const [values, setValues] = useState<Partial<Record<keyof PropertyInput, string | boolean | number>>>(() => {
+    const entries = steps.flatMap(({ fields }) => fields).flatMap(({ key }) => {
+      const value = property?.[key];
+      const options = propertyOptions[key as keyof typeof propertyOptions];
+      if (value == null || (options && !options.some(([option]) => option === value))) return [];
+      return [[key, key === 'price' && typeof value === 'number' ? priceFormat.format(value) : value]];
+    });
+    return Object.fromEntries(entries);
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [photos, setPhotos] = useState<Photo[]>(() => [...initialPhotos].sort((a, b) => a.position - b.position)
+    .map(({ id, url }) => ({ id, preview: url })));
+  const [mainId, setMainId] = useState(initialPhotos.find((photo) => photo.is_main)?.id ?? null);
+  const coverId = mainId ?? photos[0]?.id;
+  const [progress, setProgress] = useState<Record<string, number>>({});
+  const [working, setWorking] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const focusStep = useRef(false);
+  const previews = useRef(new Set<string>());
+  const dragged = useRef<number | null>(null);
+  const saving = useRef(false);
+  const listingId = useRef(property?.id);
+  const lastStep = steps.length - 1;
 
-  const title = watch('title');
-  const slug = watch('slug');
-  const debouncedTitle = useDebouncedValue(title, 200);
-  const debouncedSlug = useDebouncedValue(slug, 200);
-
-  React.useEffect(() => {
-    if (!slugTouched && title) {
-      setSlugExists(false);
-      setAvailabilityError(false);
-      setValue('slug', slugify(title));
+  useEffect(() => {
+    if (focusStep.current) {
+      stepHeading.current?.focus();
+      focusStep.current = false;
     }
-  }, [title, slugTouched, setValue]);
+  }, [step]);
 
-  React.useEffect(() => {
-    let isCurrent = true;
+  useEffect(() => {
+    const objectUrls = previews.current;
+    return () => { objectUrls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, []);
 
-    if (!debouncedTitle || debouncedTitle.trim().length < 5 || !debouncedSlug) {
-      setSlugExists(false);
-      setAvailabilityError(false);
-      setIsCheckingSlug(false);
-      return () => {
-        isCurrent = false;
-      };
-    }
+  function changeStep(index: number) {
+    if (saving.current || index === step) return;
+    focusStep.current = true;
+    setStep(index);
+  }
 
-    setIsCheckingSlug(true);
-    setAvailabilityError(false);
-    checkPropertyAvailability(debouncedTitle, debouncedSlug, mode === 'edit' ? propertyId : undefined)
-      .then(({ available }) => {
-        if (isCurrent) setSlugExists(!available);
-      })
-      .catch(() => {
-        if (isCurrent) {
-          setSlugExists(false);
-          setAvailabilityError(true);
-        }
-      })
-      .finally(() => {
-        if (isCurrent) setIsCheckingSlug(false);
-      });
+  function setField(key: keyof PropertyInput, value: string | boolean) {
+    setValues((current) => ({ ...current, [key]: value }));
+    setErrors((current) => ({ ...current, [key]: '' }));
+  }
 
-    return () => {
-      isCurrent = false;
-    };
-  }, [debouncedTitle, debouncedSlug, mode, propertyId]);
-
-  function onSubmit(data: PropertyInput) {
-    if (slugExists) {
-      setError('slug', { type: 'validate', message: 'Este identificador ya se ha utilizado.' });
-      return;
-    }
-
-    startTransition(async () => {
-      const result =
-        mode === 'create' ? await createProperty(data) : await updateProperty(propertyId!, data);
-
-      if (result.success) {
-        toast.success(result.message);
-        if (mode === 'create' && result.data?.id) {
-          router.push(`/admin/appartements/${result.data.id}`);
-        } else {
-          router.refresh();
-        }
-      } else {
-        if (result.fieldErrors) {
-          Object.entries(result.fieldErrors).forEach(([field, messages]) => {
-            const message = messages?.[0];
-            if (message) setError(field as keyof PropertyInput, { type: 'server', message });
-          });
-        }
-        toast.error(result.message);
+  function addFiles(files: FileList | null) {
+    if (!files || saving.current) return;
+    const added: Photo[] = [];
+    for (const file of Array.from(files)) {
+      const validFormat = fileTypes.includes(file.type) || (!file.type && /\.(jpe?g|png|webp)$/i.test(file.name));
+      if (!validFormat || file.size === 0 || file.size > 10 * 1024 * 1024) {
+        toast.error(`« ${file.name} » doit être une image JPG, PNG ou WEBP de 10 Mo maximum.`);
+        continue;
       }
+      const preview = URL.createObjectURL(file);
+      previews.current.add(preview);
+      added.push({ id: crypto.randomUUID(), preview, file });
+    }
+    if (!added.length) return;
+    if (!mainId) setMainId(photos[0]?.id ?? added[0].id);
+    setPhotos((current) => [...current, ...added]);
+  }
+
+  function movePhoto(from: number, to: number) {
+    if (saving.current || from === to || to < 0 || to >= photos.length) return;
+    setMainId(coverId ?? null);
+    setPhotos((current) => {
+      const reordered = [...current];
+      const [photo] = reordered.splice(from, 1);
+      reordered.splice(to, 0, photo);
+      return reordered;
     });
   }
 
+  function removePhoto(photo: Photo) {
+    if (saving.current) return;
+    const remaining = photos.filter(({ id }) => id !== photo.id);
+    if (photo.id === coverId) setMainId(remaining[0]?.id ?? null);
+    if (previews.current.delete(photo.preview)) URL.revokeObjectURL(photo.preview);
+    setPhotos(remaining);
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving.current || step < lastStep) return;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const publish = submitter?.value === 'publish';
+    const parsed = propertySchema.safeParse(values);
+    if (!parsed.success) {
+      const fieldErrors = Object.fromEntries(parsed.error.issues.map(({ path }) => [path[0], propertyFieldError]));
+      setErrors(fieldErrors);
+      changeStep(steps.findIndex(({ fields }) => fields.some(({ key }) => fieldErrors[key])));
+      return;
+    }
+
+    saving.current = true;
+    setWorking(true);
+    try {
+      const id = listingId.current ?? crypto.randomUUID();
+      listingId.current = id;
+      const orderedPhotos = [];
+      for (const photo of photos) {
+        if (photo.file && !photo.uploaded) {
+          setProgress((current) => ({ ...current, [photo.id]: 0 }));
+          await uploadPhoto(id, photo, (percent) => {
+            setProgress((current) => ({ ...current, [photo.id]: percent }));
+          });
+          setProgress((current) => ({ ...current, [photo.id]: 100 }));
+          setPhotos((current) => current.map((item) => item.id === photo.id ? { ...item, uploaded: true } : item));
+        }
+        orderedPhotos.push({ id: photo.id, uploaded: Boolean(photo.file) });
+      }
+      const result = await saveProperty(parsed.data, { id, revision: property?.updated_at ?? null, publish, photos: orderedPhotos, mainId: coverId ?? null });
+      if (!result.success) {
+        toast.error(result.message);
+        return;
+      }
+      toast.success(result.message);
+      router.push('/admin/appartements');
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Impossible d’enregistrer l’annonce.');
+    } finally {
+      saving.current = false;
+      setWorking(false);
+    }
+  }
+
   return (
-    <form onSubmit={handleSubmit(onSubmit, () => toast.error('Por favor, corrija los campos indicados.'))} className="space-y-8">
-      {/* INFORMATIONS GÉNÉRALES */}
-      <FormSection title="Información general">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Label htmlFor="title">Título</Label>
-            <Input id="title" error={slugExists ? 'duplicate' : errors.title?.message} {...register('title')} />
-            <FieldError message={errors.title?.message} />
-            {slugExists && (
-              <p role="alert" className="mt-1.5 text-xs font-medium text-brick-500">
-                Un apartamento ya lleva este título o utiliza este identificador.
-            </p>
-            )}
-            {availabilityError && (
-              <p role="alert" className="mt-1.5 text-xs font-medium text-brick-500">
-                No se puede verificar si este apartamento ya existe. Intente de nuevo en un momento.
-              </p>
-            )}
-          </div>
-          <div className="sm:col-span-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="slug">Slug (URL)</Label>
-              <button
-                type="button"
-                onClick={() => {
-                  setValue('slug', slugify(title || ''));
-                  setSlugTouched(false);
-                  setSlugExists(false);
-                  setAvailabilityError(false);
-                  clearErrors('slug');
-                }}
-                className="mb-1.5 flex items-center gap-1 text-xs font-medium text-canal-600 hover:underline"
-              >
-                <Wand2 className="h-3 w-3" />
-                Generar desde el título
+    <form noValidate onSubmit={submit} aria-busy={working} className="rounded-2xl border border-ink-100 bg-white p-4 sm:p-6">
+      <nav aria-label="Étapes de l’annonce" className="mb-5">
+        <ol className="flex flex-wrap gap-2">
+          {steps.map(({ title }, index) => (
+            <li key={title}>
+              <button type="button" aria-current={step === index ? 'step' : undefined}
+                onClick={() => changeStep(index)}
+                className={`rounded-lg px-3 py-2 text-sm font-semibold ${step === index ? 'bg-ink-900 text-white' : 'bg-ink-50 text-ink-700'}`}>
+                {index + 1}. {title}
               </button>
-            </div>
-            <Input
-              id="slug"
-              error={slugExists ? 'duplicate' : errors.slug?.message}
-              {...register('slug', {
-                onChange: () => {
-                  setSlugTouched(true);
-                  setSlugExists(false);
-                  setAvailabilityError(false);
-                  clearErrors('slug');
-                },
-              })}
-            />
-            <FieldError message={slugExists ? 'Este identificador ya se ha utilizado.' : errors.slug?.message} />
-            {isCheckingSlug && <p className="mt-1.5 text-xs text-ink-400">Verificación de la existencia del bien...</p>}
-          </div>
-          <div>
-            <Label htmlFor="propertyType">Tipo de inmueble</Label>
-            <Select id="propertyType" {...register('propertyType')}>
-              {PROPERTY_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.value === 'appartement' ? 'Piso' : t.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="status">Situación</Label>
-            <Select id="status" {...register('status')}>
-              <option value="draft">Borrador</option>
-              <option value="available">Disponible</option>
-              <option value="reserved">Reservado</option>
-              <option value="rented">Alquilado</option>
-              <option value="unavailable">No disponible</option>
-            </Select>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap gap-6">
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-700">
-            <Checkbox {...register('isPublished')} />
-            Publicado (visible en el sitio web público)
-          </label>
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-700">
-            <Checkbox {...register('isFeatured')} />
-            Poner de relieve en la página de inicio
-          </label>
-        </div>
-      </FormSection>
-
-      {/* LOCALISATION */}
-      <FormSection title="Localización">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <Label htmlFor="address">Dirección completa</Label>
-            <Input id="address" placeholder="Comunicada al cliente tras la confirmación de la visita" {...register('address')} />
-          </div>
-          <div>
-            <Label htmlFor="city">Ciudad</Label>
-            <Input id="city" placeholder="Ex. Madrid" {...register('city')} />
-            <FieldError message={errors.city?.message} />
-          </div>
-          <div>
-            <Label htmlFor="postalCode">Código postal</Label>
-            <Input id="postalCode" {...register('postalCode')} />
-          </div>
-          <div>
-            <Label htmlFor="neighborhood">Barrio</Label>
-            <Input id="neighborhood" {...register('neighborhood')} />
-          </div>
-        </div>
-      </FormSection>
-
-      {/* TARIFS */}
-      <FormSection title="Tarifas">
-        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
-          <div>
-            <Label htmlFor="monthlyPrice">Alquiler mensual (€)</Label>
-            <Input id="monthlyPrice" type="number" step="1" {...register('monthlyPrice')} />
-            <FieldError message={errors.monthlyPrice?.message} />
-          </div>
-          <div>
-            <Label htmlFor="depositAmount">Depósito de garantía (€)</Label>
-            <Input id="depositAmount" type="number" step="1" {...register('depositAmount')} />
-            <FieldError message={errors.depositAmount?.message} />
-          </div>
-        </div>
-      </FormSection>
-
-      {/* CARACTÉRISTIQUES */}
-      <FormSection title="Características">
-        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-4">
-          <div>
-            <Label htmlFor="surfaceM2">Superficie (m²)</Label>
-            <Input id="surfaceM2" type="number" step="0.5" {...register('surfaceM2')} />
-            <FieldError message={errors.surfaceM2?.message} />
-          </div>
-          <div>
-            <Label htmlFor="bedrooms">Habitaciones</Label>
-            <Input id="bedrooms" type="number" {...register('bedrooms')} />
-            <FieldError message={errors.bedrooms?.message} />
-          </div>
-          <div>
-            <Label htmlFor="bathrooms">Baños</Label>
-            <Input id="bathrooms" type="number" {...register('bathrooms')} />
-            <FieldError message={errors.bathrooms?.message} />
-          </div>
-          <div>
-            <Label htmlFor="rooms">Estancias</Label>
-            <Input id="rooms" type="number" {...register('rooms')} />
-            <FieldError message={errors.rooms?.message} />
-          </div>
-          <div>
-            <Label htmlFor="floor">Planta</Label>
-            <Input id="floor" type="number" {...register('floor')} />
-            <FieldError message={errors.floor?.message} />
-          </div>
-          <div>
-            <Label htmlFor="floorsCount">Número de plantas</Label>
-            <Input id="floorsCount" type="number" min="1" {...register('floorsCount')} />
-            <FieldError message={errors.floorsCount?.message} />
-          </div>
-          <div>
-            <Label htmlFor="volumeM3">Volumen (m³)</Label>
-            <Input id="volumeM3" type="number" step="0.5" {...register('volumeM3')} />
-            <FieldError message={errors.volumeM3?.message} />
-          </div>
-          <div>
-            <Label htmlFor="availableFrom">Disponible a partir del</Label>
-            <Input id="availableFrom" type="date" {...register('availableFrom')} />
-          </div>
-          <div>
-            <Label htmlFor="minimumStayMonths">Duración mínima (meses)</Label>
-            <Input id="minimumStayMonths" type="number" {...register('minimumStayMonths')} />
-            <FieldError message={errors.minimumStayMonths?.message} />
-          </div>
-        </div>
-
-        <div className="mt-5 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
-          {BOOLEAN_FIELDS.map((field) => (
-            <label key={field.key} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-700">
-              <Checkbox {...register(field.key as any)} />
-              {field.label}
-            </label>
+            </li>
           ))}
-        </div>
-      </FormSection>
+        </ol>
+      </nav>
+      <h2 ref={stepHeading} tabIndex={-1} className="mb-4 scroll-mt-24 text-lg font-bold">{steps[step].title}</h2>
 
-      <FormSection title="Disponibilidad y estado">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <Label htmlFor="availabilityDetails">Disponibilidad</Label>
-            <Input id="availabilityDetails" maxLength={120} placeholder="Ej. Sin restricciones" {...register('availabilityDetails')} />
-            <FieldError message={errors.availabilityDetails?.message} />
-          </div>
-          <div>
-            <Label htmlFor="rentalType">Tipo de alquiler</Label>
-            <Input id="rentalType" maxLength={120} placeholder="Ej. Larga duración" {...register('rentalType')} />
-            <FieldError message={errors.rentalType?.message} />
-          </div>
-          <div>
-            <Label htmlFor="orientation">Orientación</Label>
-            <Input id="orientation" maxLength={120} placeholder="Ej. Noroeste" {...register('orientation')} />
-            <FieldError message={errors.orientation?.message} />
-          </div>
-          <div>
-            <Label htmlFor="hotWater">Agua caliente</Label>
-            <Input id="hotWater" maxLength={120} placeholder="Ej. Gas natural" {...register('hotWater')} />
-            <FieldError message={errors.hotWater?.message} />
-          </div>
-          <div>
-            <Label htmlFor="heating">Calefacción</Label>
-            <Input id="heating" maxLength={120} placeholder="Ej. Gas natural" {...register('heating')} />
-            <FieldError message={errors.heating?.message} />
-          </div>
-          <div>
-            <Label htmlFor="contractType">Tipo de contrato</Label>
-            <Select id="contractType" {...register('contractType')}>
-              <PropertyDetailOptions values={PROPERTY_DETAIL_VALUES.contractType} current={property?.contract_type} />
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="interiorType">Interior</Label>
-            <Select id="interiorType" {...register('interiorType')}>
-              <PropertyDetailOptions values={PROPERTY_DETAIL_VALUES.interiorType} current={property?.interior_type} />
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="maintenanceCondition">Estado</Label>
-            <Select id="maintenanceCondition" {...register('maintenanceCondition')}>
-              <PropertyDetailOptions values={PROPERTY_DETAIL_VALUES.maintenanceCondition} current={property?.maintenance_condition} />
-            </Select>
-          </div>
+      {step !== lastStep ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {steps[step].fields.map(({ key, label, kind }) => {
+            const value = values[key];
+            const options = propertyOptions[key as keyof typeof propertyOptions];
+            const inputId = `listing-${key}`;
+            const invalid = Boolean(errors[key]);
+            return (
+              <div key={key} className={kind === 'textarea' ? 'sm:col-span-2' : ''}>
+                <label htmlFor={inputId} className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-ink-800">
+                  {kind === 'checkbox' && (
+                    <input id={inputId} type="checkbox" checked={value === true}
+                      onChange={(event) => setField(key, event.target.checked)} className="h-5 w-5 accent-canal-600" />
+                  )}
+                  {label}
+                  {key === 'energy_class' && <EnergyBadge grade={String(value ?? '')} />}
+                </label>
+                {options && (
+                  <Select id={inputId} value={String(value ?? '')} aria-invalid={invalid}
+                    aria-describedby={invalid ? `${inputId}-error` : undefined}
+                    onChange={(event) => setField(key, event.target.value)}>
+                    <option value="">— Non renseigné —</option>
+                    {options.map(([option, optionLabel]) => <option key={option} value={option}>{optionLabel}</option>)}
+                  </Select>
+                )}
+                {kind === 'textarea' && (
+                  <textarea id={inputId} rows={6} value={String(value ?? '')} aria-invalid={invalid}
+                    aria-describedby={invalid ? `${inputId}-error` : undefined}
+                    onChange={(event) => setField(key, event.target.value)}
+                    className="w-full rounded-lg border border-ink-200 px-3 py-2 text-sm" />
+                )}
+                {!options && kind !== 'textarea' && kind !== 'checkbox' && (
+                  <Input id={inputId} type={kind ? 'number' : 'text'}
+                    inputMode={key === 'price' ? 'decimal' : undefined}
+                    step={kind === 'number' ? 'any' : kind === 'integer' ? 1 : undefined}
+                    value={String(value ?? '')} aria-invalid={invalid}
+                    aria-describedby={invalid ? `${inputId}-error` : undefined}
+                    onChange={(event) => setField(key, event.target.value)}
+                    onBlur={key === 'price' ? () => {
+                      const result = propertySchema.shape.price.safeParse(value);
+                      if (result.success && result.data !== null) setField(key, priceFormat.format(result.data));
+                    } : undefined}
+                  />
+                )}
+                {invalid && <p id={`${inputId}-error`} role="alert" className="mt-1 text-sm text-red-700">{errors[key]}</p>}
+              </div>
+            );
+          })}
         </div>
-      </FormSection>
-
-      <FormSection title="Construcción y energía">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div>
-            <Label htmlFor="buildingAge">Antigüedad</Label>
-            <Input id="buildingAge" maxLength={120} placeholder="Ej. 70 a 100 años" {...register('buildingAge')} />
-            <FieldError message={errors.buildingAge?.message} />
+      ) : (
+        <div onDragOver={(event) => event.preventDefault()} onDrop={(event) => {
+          event.preventDefault();
+          addFiles(event.dataTransfer.files);
+        }}>
+          <div className="rounded-xl border-2 border-dashed border-ink-200 p-4 text-center sm:p-6">
+            <input ref={fileInput} type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              className="hidden" aria-label="Sélectionner des photos" onChange={(event) => {
+                addFiles(event.target.files);
+                event.target.value = '';
+              }} />
+            <Button type="button" onClick={() => fileInput.current?.click()}>📷 Ajouter des photos</Button>
+            <p className="mt-2 text-sm text-ink-600">JPG, JPEG, PNG ou WEBP. Vous pouvez aussi glisser vos photos ici.</p>
           </div>
-          <div>
-            <Label htmlFor="constructionType">Tipo de construcción</Label>
-            <Select id="constructionType" {...register('constructionType')}>
-              <PropertyDetailOptions values={PROPERTY_DETAIL_VALUES.constructionType} current={property?.construction_type} />
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="constructionYear">Año de construcción</Label>
-            <Input id="constructionYear" type="number" min="1000" max="2200" {...register('constructionYear')} />
-            <FieldError message={errors.constructionYear?.message} />
-          </div>
-          <div>
-            <Label htmlFor="energyLabel">Clase energética</Label>
-            <Select id="energyLabel" {...register('energyLabel')}>
-              <option value="">Sin información</option>
-              <PropertyDetailOptions
-                values={['A++++', 'A+++', 'A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G']}
-                current={property?.energy_label ?? undefined}
-              />
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="energyConsumption">Consumo energético (kWh/m² al año)</Label>
-            <Input id="energyConsumption" type="number" min="0" step="any" {...register('energyConsumption')} />
-            <FieldError message={errors.energyConsumption?.message} />
-          </div>
-          <div>
-            <Label htmlFor="emissionsLabel">Clase de emisiones</Label>
-            <Select id="emissionsLabel" {...register('emissionsLabel')}>
-              <option value="">Sin información</option>
-              <PropertyDetailOptions values={['A', 'B', 'C', 'D', 'E', 'F', 'G']} />
-            </Select>
-            <FieldError message={errors.emissionsLabel?.message} />
-          </div>
-          <div>
-            <Label htmlFor="emissionsAmount">Emisiones (kg de CO₂/m² al año)</Label>
-            <Input id="emissionsAmount" type="number" min="0" step="any" {...register('emissionsAmount')} />
-            <FieldError message={errors.emissionsAmount?.message} />
-          </div>
-        </div>
-      </FormSection>
-
-      {/* ÉQUIPEMENTS */}
-      <FormSection title="Equipo">
-        <Controller
-          control={control}
-          name="amenityIds"
-          render={({ field }) => (
-            <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
-              {amenities.map((amenity) => {
-                const checked = field.value?.includes(amenity.id);
-                return (
-                  <label key={amenity.id} className="flex cursor-pointer items-center gap-2.5 text-sm text-ink-700">
-                    <Checkbox
-                      checked={checked}
-                      onChange={(e) => {
-                        if (e.target.checked) field.onChange([...(field.value ?? []), amenity.id]);
-                        else field.onChange((field.value ?? []).filter((id) => id !== amenity.id));
-                      }}
-                    />
-                    {spanishLabel(amenity.label_fr)}
-                  </label>
-                );
-              })}
-            </div>
+          {photos.length > 0 && (
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((photo, index) => (
+                <li key={photo.id} draggable={!working}
+                  onDragStart={(event) => {
+                    dragged.current = index;
+                    event.dataTransfer.setData('text/plain', String(index));
+                    event.dataTransfer.effectAllowed = 'move';
+                  }}
+                  onDragEnd={() => { dragged.current = null; }}
+                  onDrop={(event) => {
+                    if (dragged.current === null) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    movePhoto(dragged.current, index);
+                    dragged.current = null;
+                  }}
+                  className="min-w-0 overflow-hidden rounded-lg border border-ink-200">
+                  <div className="relative aspect-[4/3]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={photo.preview} alt={`Photo ${index + 1}`} draggable={false} className="h-full w-full object-cover" />
+                    <GripVertical aria-hidden className="absolute left-1 top-1 h-7 w-7 rounded bg-white/90 p-1" />
+                    <button type="button" onClick={() => removePhoto(photo)} aria-label={`Supprimer la photo ${index + 1}`}
+                      className="absolute right-1 top-1 rounded bg-white/90 p-2"><X size={16} aria-hidden /></button>
+                    {progress[photo.id] !== undefined && (
+                      <progress max={100} value={progress[photo.id]} aria-label={`Envoi de la photo ${index + 1}`}
+                        className="absolute bottom-0 left-0 w-full" />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1 p-2 text-xs">
+                    <button type="button" aria-label="Déplacer avant" onClick={() => movePhoto(index, index - 1)} className="p-1.5"><ArrowUp size={14} aria-hidden /></button>
+                    <button type="button" aria-label="Déplacer après" onClick={() => movePhoto(index, index + 1)} className="p-1.5"><ArrowDown size={14} aria-hidden /></button>
+                    {photo.id === coverId ? <strong>Principale</strong> : (
+                      <button type="button" className="py-1 text-canal-700 underline"
+                        onClick={() => { if (!saving.current) setMainId(photo.id); }}>Définir comme principale</button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
-        />
-      </FormSection>
+        </div>
+      )}
 
-      <div className="sticky bottom-4 flex justify-end">
-        <Button type="submit" size="lg" isLoading={isPending} className="w-full shadow-lifted sm:w-auto">
-          <Save className="h-4.5 w-4.5" />
-          {mode === 'create' ? 'Crear la ficha' : 'Guardar cambios'}
-        </Button>
+      <div className="mt-6 flex flex-wrap justify-end gap-2 border-t border-ink-100 pt-4">
+        {step > 0 && <Button type="button" variant="outline" onClick={() => changeStep(step - 1)}>Précédent</Button>}
+        {step < lastStep ? (
+          <Button type="button" onClick={() => changeStep(step + 1)}>Suivant</Button>
+        ) : (
+          <>
+            <Button type="submit" value="save" variant="outline">Enregistrer</Button>
+            <Button type="submit" value="publish">Publier</Button>
+          </>
+        )}
       </div>
+      {working && <p role="status" className="mt-3 text-sm text-ink-600">Enregistrement en cours…</p>}
     </form>
   );
-}
-
-function FormSection({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-2xl border border-ink-100 bg-white p-5 sm:p-6">
-      <h2 className="mb-4 font-bold text-ink-900">{title}</h2>
-      {children}
-    </div>
-  );
-}
-
-function PropertyDetailOptions({ values, current }: { values: string[]; current?: string }) {
-  const options = current && !values.includes(current) ? [...values, current] : values;
-  return options.map((value) => <option key={value} value={value}>{spanishLabel(value)}</option>);
 }

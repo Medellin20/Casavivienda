@@ -2,18 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
-import { getPropertyByIdAdmin, getAllAmenities } from '@/lib/data/admin-properties';
+import { getPropertyByIdAdmin } from '@/lib/data/admin-properties';
 import { PropertyForm } from '@/components/admin/property-form';
-import { ImageUploader } from '@/components/admin/image-uploader';
 
 export const metadata: Metadata = { title: 'Editar un bien' };
 export const dynamic = 'force-dynamic';
 
 export default async function EditPropertyPage({ params }: { params: { id: string } }) {
-  const [property, amenities] = await Promise.all([getPropertyByIdAdmin(params.id), getAllAmenities()]);
+  const property = await getPropertyByIdAdmin(params.id);
   if (!property) notFound();
-
-  const currentAmenityIds = (property.property_amenities ?? []).map((pa) => pa.amenity_id);
 
   return (
     <div>
@@ -37,21 +34,9 @@ export default async function EditPropertyPage({ params }: { params: { id: strin
         )}
       </div>
 
-      <h1 className="mb-6 text-2xl font-extrabold text-ink-900">{property.title}</h1>
-
-      <div className="max-w-4xl space-y-8">
-        <div className="rounded-2xl border border-ink-100 bg-white p-5 sm:p-6">
-          <h2 className="mb-4 font-bold text-ink-900">Fotos</h2>
-          <ImageUploader propertyId={property.id} initialImages={property.property_images ?? []} />
-        </div>
-
-        <PropertyForm
-          mode="edit"
-          propertyId={property.id}
-          property={property}
-          currentAmenityIds={currentAmenityIds}
-          amenities={amenities}
-        />
+      <h1 className="mb-6 text-2xl font-extrabold text-ink-900">{property.title || 'Modifier l’annonce'}</h1>
+      <div className="max-w-4xl">
+        <PropertyForm property={property} initialPhotos={property.property_photos} />
       </div>
     </div>
   );

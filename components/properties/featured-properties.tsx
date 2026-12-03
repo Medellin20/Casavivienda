@@ -18,6 +18,8 @@ const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   chambre: 'Habitación',
   loft: 'Loft',
   duplex: 'Dúplex',
+  villa: 'Villa',
+  terrain: 'Terreno',
 };
 
 const priceFormatter = new Intl.NumberFormat('es-ES', {
@@ -51,7 +53,7 @@ function getAvailability(property: PropertyWithRelations) {
     }
   }
 
-  return 'Disponible inmediatamente';
+  return property.availability === 'Immédiate' ? 'Disponible inmediatamente' : property.availability;
 }
 
 export function FeaturedProperties({
@@ -76,9 +78,10 @@ export function FeaturedProperties({
         {properties.length > 0 ? (
           <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {properties.map((property) => {
+              const availability = getAvailability(property);
               const primaryImage =
-                property.property_images.find((image) => image.is_primary) ??
-                property.property_images[0];
+                property.property_photos.find((image) => image.is_main) ??
+                property.property_photos[0];
 
               return (
                 <article
@@ -88,12 +91,12 @@ export function FeaturedProperties({
                   <Link
                     href={`/appartements/${property.slug}`}
                     className="relative block aspect-[4/3] overflow-hidden bg-sand-200"
-                    aria-label={`Véase ${property.title}`}
+                    aria-label={property.title || 'Ver vivienda'}
                   >
                     {primaryImage ? (
                       <Image
                         src={primaryImage.url}
-                        alt={primaryImage.alt_text || property.title}
+                        alt={primaryImage.alt_text || property.title || ''}
                         fill
                         sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
                         className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -109,39 +112,42 @@ export function FeaturedProperties({
                         Destacado
                       </span>
                     )}
-                    <span className="absolute bottom-4 left-4 rounded-full bg-ink-950/80 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
-                      {getAvailability(property)}
-                    </span>
+                    {availability && <span className="absolute bottom-4 left-4 rounded-full bg-ink-950/80 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
+                      {availability}
+                    </span>}
                   </Link>
 
                   <div className="p-5">
-                    <p className="flex items-center gap-1.5 text-sm font-medium text-canal-700">
-                      <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="truncate">
-                        {property.neighborhood ? `${property.neighborhood}, ` : ''}
-                        {property.city}
-                      </span>
-                    </p>
-                    <Link href={`/appartements/${property.slug}`} className="mt-2 block">
-                      <h3 className="truncate text-lg font-bold text-ink-900 transition-colors group-hover:text-canal-700">
-                        {property.title}
-                      </h3>
-                    </Link>
+                    {(property.district || property.city) && (
+                      <p className="flex items-center gap-1.5 text-sm font-medium text-canal-700">
+                        <MapPin className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="truncate">{[property.district, property.city].filter(Boolean).join(', ')}</span>
+                      </p>
+                    )}
+                    {property.title && (
+                      <Link href={`/appartements/${property.slug}`} className="mt-2 block">
+                        <h3 className="truncate text-lg font-bold text-ink-900 transition-colors group-hover:text-canal-700">{property.title}</h3>
+                      </Link>
+                    )}
 
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-500">
-                      <span>{PROPERTY_TYPE_LABELS[property.property_type]}</span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <Ruler className="h-4 w-4 text-ink-400" aria-hidden="true" />
-                        {numberFormatter.format(property.surface_m2)} m²
-                      </span>
-                    </div>
+                    {(property.property_type || property.surface !== null) && (
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-500">
+                        {property.property_type && <span>{PROPERTY_TYPE_LABELS[property.property_type]}</span>}
+                        {property.surface !== null && (
+                          <span className="inline-flex items-center gap-1.5">
+                            <Ruler className="h-4 w-4 text-ink-400" aria-hidden />
+                            {numberFormatter.format(property.surface)} m²
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                    <p className="mt-4 border-t border-ink-100 pt-4">
-                      <span className="text-xl font-extrabold text-ink-900">
-                        {priceFormatter.format(property.monthly_price)}
-                      </span>
-                      <span className="ml-1 text-sm text-ink-400">/ mes</span>
-                    </p>
+                    {(property.price !== null || property.price_period) && (
+                      <p className="mt-4 border-t border-ink-100 pt-4">
+                        {property.price !== null && <span className="text-xl font-extrabold text-ink-900">{priceFormatter.format(property.price)}</span>}
+                        {property.price_period && <span className="ml-1 text-sm text-ink-500">{property.price_period}</span>}
+                      </p>
+                    )}
 
                     <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
                       <Link

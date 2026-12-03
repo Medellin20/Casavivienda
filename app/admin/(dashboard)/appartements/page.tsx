@@ -76,7 +76,7 @@ export default async function AdminPropertiesPage({
               <tbody className="divide-y divide-ink-100">
                 {properties.map((property: any) => {
                   const primaryImage =
-                    property.property_images?.find((i: any) => i.is_primary) ?? property.property_images?.[0];
+                    property.property_photos?.find((i: any) => i.is_main) ?? property.property_photos?.[0];
                   const statusMeta = PROPERTY_STATUS_LABELS[property.status];
                   return (
                     <tr key={property.id} className="align-middle">
@@ -97,7 +97,7 @@ export default async function AdminPropertiesPage({
                         </div>
                       </td>
                       <td className="px-4 py-3 text-ink-600">{property.city}</td>
-                      <td className="px-4 py-3 font-medium text-ink-800">{formatPrice(property.monthly_price)}</td>
+                      <td className="px-4 py-3 font-medium text-ink-800">{property.price !== null ? formatPrice(property.price) : null}</td>
                       <td className="px-4 py-3">
                         <Badge variant={property.is_published ? 'available' : 'default'}>
                           {property.is_published ? 'Publicado' : 'Borrador'}
@@ -117,7 +117,7 @@ export default async function AdminPropertiesPage({
           <div className="space-y-4 lg:hidden">
             {properties.map((property: any) => {
               const primaryImage =
-                property.property_images?.find((i: any) => i.is_primary) ?? property.property_images?.[0];
+                property.property_photos?.find((i: any) => i.is_main) ?? property.property_photos?.[0];
               const statusMeta = PROPERTY_STATUS_LABELS[property.status];
               return (
                 <div key={property.id} className="rounded-2xl border border-ink-100 bg-white p-4">
@@ -128,7 +128,7 @@ export default async function AdminPropertiesPage({
                     <div className="min-w-0 flex-1">
                       <Link href={`/admin/appartements/${property.id}`} className="block truncate font-semibold text-ink-900 hover:underline focus-visible:underline">{property.title}</Link>
                       <p className="text-xs text-ink-400">{property.city}</p>
-                      <p className="mt-0.5 text-sm font-medium text-ink-700">{formatPrice(property.monthly_price)}</p>
+                      <p className="mt-0.5 text-sm font-medium text-ink-700">{property.price !== null ? formatPrice(property.price) : null}</p>
                     </div>
                     <Badge className="shrink-0" variant={property.is_published ? 'available' : 'default'}>
                       {property.is_published ? 'Publicado' : 'Borrador'}

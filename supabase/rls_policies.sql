@@ -17,7 +17,7 @@
 -- =============================================================================
 
 alter table properties            enable row level security;
-alter table property_images       enable row level security;
+alter table property_photos       enable row level security;
 alter table amenities              enable row level security;
 alter table property_amenities    enable row level security;
 alter table clients                enable row level security;
@@ -61,12 +61,12 @@ create policy "public_read_published_properties"
 -- -----------------------------------------------------------------------------
 
 create policy "public_read_property_images"
-  on property_images for select
+  on property_photos for select
   to anon, authenticated
   using (
     exists (
       select 1 from properties p
-      where p.id = property_images.property_id
+      where p.id = property_photos.property_id
         and p.is_published = true
         and p.status <> 'draft'
     )

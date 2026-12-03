@@ -23,7 +23,7 @@ function load() {
 
 test('searches every text field case-insensitively', () => {
   const { buildPropertySearchFilter: filter } = load();
-  for (const field of ['title', 'city', 'neighborhood', 'address', 'postal_code']) {
+  for (const field of ['title', 'city', 'district', 'sub_district', 'address', 'postal_code']) {
     assert(filter('Rotterdam').includes(`${field}.ilike."%Rotterdam%"`));
   }
 });
@@ -32,8 +32,8 @@ test('supports UUID identifiers and numeric prices without invalid numeric filte
   const { buildPropertySearchFilter: filter } = load();
   const id = 'ABCDEF12-1234-1234-1234-123456789012';
   assert(filter(id).includes(`id.eq.${id}`));
-  assert(filter('€ 1 250,50').includes('monthly_price.eq.1250.5'));
-  assert(!filter('Rotterdam').includes('monthly_price.eq'));
+  assert(filter('€ 1 250,50').includes('price.eq.1250.5'));
+  assert(!filter('Rotterdam').includes('price.eq'));
   assert(!filter('invalid-id').includes('id.eq'));
 });
 

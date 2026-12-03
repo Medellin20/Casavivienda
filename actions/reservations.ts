@@ -8,6 +8,7 @@ import {
 import { sendAdminAlert } from '@/lib/notifications/email';
 import { getPropertyEmailDetails } from '@/lib/notifications/property-details';
 import { getSiteSettings } from '@/lib/data/site-settings';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import type { ActionResult } from '@/types';
 
 /**
@@ -43,6 +44,9 @@ export async function createReservation(
     };
   }
 
+  const fee = getMonthlyReservationFee(property);
+  if (fee === null) return { success: false, message: 'No hay gastos de reserva disponibles para esta vivienda.' };
+
   const [amenityLabels, siteSettings] = await Promise.all([
     getAmenityLabels(property.id),
     getSiteSettings(),
@@ -55,7 +59,7 @@ export async function createReservation(
         property,
         amenityLabels
       ),
-      'Gastos de reserva (50 % del alquiler)': `${property.monthly_price / 2} €`,
+      'Gastos de reserva (50 % del alquiler)': `${fee} €`,
       'Enlace de pago': siteSettings.payment_link,
       Cliente: `${parsed.data.firstName} ${parsed.data.lastName}`,
       'Correo electrónico': parsed.data.email,

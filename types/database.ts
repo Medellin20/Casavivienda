@@ -3,7 +3,7 @@
 //   npx supabase gen types typescript --project-id <votre-projet> > types/database.ts
 
 export type PropertyStatus = 'draft' | 'available' | 'reserved' | 'rented' | 'unavailable';
-export type PropertyType = 'appartement' | 'studio' | 'maison' | 'chambre' | 'loft' | 'duplex';
+export type PropertyType = 'appartement' | 'studio' | 'maison' | 'chambre' | 'loft' | 'duplex' | 'villa' | 'terrain';
 
 export type ViewingStatus =
   | 'pending'
@@ -53,32 +53,36 @@ export interface Client {
 export interface Property {
   id: string;
   slug: string;
-  title: string;
-  description: string;
-  property_type: PropertyType;
+  title: string | null;
+  description: string | null;
+  property_type: PropertyType | null;
   address: string | null;
-  city: string;
+  city: string | null;
   postal_code: string | null;
-  neighborhood: string | null;
+  district: string | null;
   latitude: number | null;
   longitude: number | null;
-  monthly_price: number;
-  service_charges: number;
-  deposit_amount: number;
-  viewing_fee: number;
-  surface_m2: number;
-  bedrooms: number;
-  bathrooms: number;
+  price_period: string | null;
+  transaction_type: string | null;
+  availability: string | null;
+  sub_district: string | null;
+  price: number | null;
+  service_charges: number | null;
+  deposit_amount: number | null;
+  viewing_fee: number | null;
+  surface: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
   rooms: number | null;
   floor: number | null;
   floors_count: number | null;
   volume_m3: number | null;
-  contract_type: string;
-  interior_type: string;
-  maintenance_condition: string;
-  construction_type: string;
+  contract_type: string | null;
+  interior_type: string | null;
+  condition: string | null;
+  construction_type: string | null;
   construction_year: number | null;
-  energy_label: string | null;
+  energy_class: string | null;
   availability_details: string | null;
   rental_type: string | null;
   orientation: string | null;
@@ -87,14 +91,14 @@ export interface Property {
   building_age: string | null;
   energy_consumption: number | null;
   emissions_label: 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | null;
-  emissions_amount: number | null;
-  has_elevator: boolean;
-  has_balcony: boolean;
-  has_terrace: boolean;
-  has_parking: boolean;
-  has_garage: boolean;
-  has_garden: boolean;
-  is_furnished: boolean;
+  emissions: number | null;
+  elevator: boolean | null;
+  has_balcony: boolean | null;
+  has_terrace: boolean | null;
+  has_parking: boolean | null;
+  has_garage: boolean | null;
+  has_garden: boolean | null;
+  furnished: boolean | null;
   available_from: string | null;
   minimum_stay_months: number | null;
   status: PropertyStatus;
@@ -111,8 +115,8 @@ export interface PropertyImage {
   storage_path: string;
   url: string;
   alt_text: string | null;
-  is_primary: boolean;
-  sort_order: number;
+  is_main: boolean;
+  position: number;
   created_at: string;
 }
 
@@ -124,7 +128,7 @@ export interface Amenity {
 }
 
 export interface PropertyWithRelations extends Property {
-  property_images: PropertyImage[];
+  property_photos: PropertyImage[];
   amenities: Amenity[];
 }
 
@@ -294,7 +298,7 @@ export interface Database {
     Tables: {
       clients: Table<Client>;
       properties: Table<Property>;
-      property_images: Table<
+      property_photos: Table<
         PropertyImage,
         [Relationship<'property_id', 'properties', 'id'>]
       >;
@@ -350,6 +354,18 @@ export interface Database {
       site_settings: Table<SiteSettings>;
     };
     Views: {};
-    Functions: {};
+    Functions: {
+      save_property_listing: {
+        Args: {
+          listing_id: string;
+          listing: Record<string, unknown>;
+          photos: { id: string; is_main: boolean; storage_path?: string; url?: string }[];
+          publish: boolean;
+          editing: boolean;
+          expected_revision: string | null;
+        };
+        Returns: string[];
+      };
+    };
   };
 }
