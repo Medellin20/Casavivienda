@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import { BrandLogo } from '@/components/shared/brand-logo';
 import Link from 'next/link';
-import { Github, Linkedin, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 
 const COLUMN_LINKS = [
   { href: '/', label: 'Inicio' },
@@ -16,12 +16,6 @@ const LEGAL_LINKS = [
   { href: '/mentions-legales', label: 'Aviso legal' },
   { href: '/confidentialite', label: 'Confidencialidad' },
   { href: '/conditions-generales', label: 'Condiciones generales' },
-];
-
-const PROFESSIONAL_EMAIL = 'wendeouz@gmail.com';
-const PROFILE_LINKS = [
-  { name: 'LinkedIn', href: 'https://www.linkedin.com/in/zola-z%C3%A9ric-wendeou-79bb55253/', icon: Linkedin },
-  { name: 'GitHub', href: 'https://github.com/Medellin20', icon: Github },
 ];
 
 export function Footer() {
@@ -82,30 +76,6 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/15">
-        <div className="container-app flex flex-wrap items-center justify-center gap-x-5 gap-y-2 py-4">
-          <a
-            href={`mailto:${PROFESSIONAL_EMAIL}`}
-            className="inline-flex min-h-11 items-center gap-2 break-all text-sm text-ink-100 hover:text-canal-200 hover:underline"
-          >
-            <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
-            {PROFESSIONAL_EMAIL}
-          </a>
-          <ul aria-label="Perfiles profesionales" className="flex flex-wrap justify-center gap-2">
-            {PROFILE_LINKS.map(({ name, href, icon: Icon }) => (
-              <li key={name}>
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/20 px-3 text-sm font-semibold text-white transition-colors hover:border-canal-200 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-canal-200"
-                >
-                  <Icon aria-hidden="true" className="h-4 w-4" />
-                  {name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
         <div className="container-app flex flex-col items-center justify-between gap-3 py-5 text-xs text-canal-200 sm:flex-row">
           <p>© {year} Casavivienda. Todos los derechos reservados.</p>
           <p>Alquiler de apartamentos en España</p>
