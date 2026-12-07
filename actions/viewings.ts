@@ -263,13 +263,16 @@ async function notifyAdmin({
   fee: number;
   request: ViewingRequestInput;
 }) {
-  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const delivery = async () => sendAdminAlert(`Nueva solicitud de reserva — ${reference}`, {
+    const [amenityLabels, siteSettings] = await Promise.all([
+      getAmenityLabels(request.propertyId).catch(() => []),
+      getSiteSettings().catch(() => null),
+    ]);
+    const result = await sendAdminAlert(`Nueva solicitud de reserva — ${reference}`, {
       Referencia: reference,
-      ...getPropertyEmailDetails(property, await getAmenityLabels(request.propertyId)),
+      ...getPropertyEmailDetails(property, amenityLabels),
       'Gastos de reserva': formatPrice(fee),
-      'Enlace de pago': (await getSiteSettings().catch(() => null))?.payment_link,
+      'Enlace de pago': siteSettings?.payment_link,
       Cliente: `${request.firstName} ${request.lastName}`,
       'Correo electrónico': request.email,
       Teléfono: request.phone,
@@ -277,20 +280,11 @@ async function notifyAdmin({
       Horario: request.requestedTimeSlot,
     });
 
-    const result = await Promise.race([
-      delivery(),
-      new Promise<{ sent: false; reason: 'timeout' }>((resolve) => {
-        timeout = setTimeout(() => resolve({ sent: false, reason: 'timeout' }), 5000);
-      }),
-    ]);
-
     if (!result.sent) {
-      console.error('RESERVATION NOTIFICATION NOT CONFIRMED:', { reference, reason: result.reason });
+      console.error('RESERVATION NOTIFICATION FAILED:', { reference, reason: result.reason });
     }
   } catch {
     console.error('RESERVATION NOTIFICATION FAILED:', { reference });
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
