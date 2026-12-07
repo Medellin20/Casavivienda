@@ -1,7 +1,7 @@
 import type { RequestSubmission } from '../../types/database';
 import { formatPrice } from '../utils/format';
 import { getSiteUrl } from '../utils/site-url';
-import type { AlertDetails } from './gmail';
+import type { AlertDetails } from './resend';
 
 export function reservationEmail(submission: RequestSubmission) {
   const data = submission.form_data;

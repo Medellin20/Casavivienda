@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { isValidAdminSessionToken } from '@/lib/auth/admin-session';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getGmailDiagnostics, sendAdminAlert } from '@/lib/notifications/email';
+import { getResendDiagnostics, sendAdminAlert } from '@/lib/notifications/email';
 import { ADMIN_SESSION_COOKIE } from '@/lib/utils/constants';
 import type { ActionResult } from '@/types';
 
@@ -26,9 +26,9 @@ export async function sendAdminMailTest(): Promise<ActionResult> {
     if (error) return { success: false, message: 'No se pudo comprobar el límite de envíos.' };
     if (!data) return { success: false, message: 'Espere cinco minutos entre correos de prueba.' };
 
-    const config = getGmailDiagnostics();
+    const config = getResendDiagnostics();
     if (!Object.values(config).every(Boolean)) {
-      return { success: false, message: 'Revise la configuración de Gmail y los destinatarios.' };
+      return { success: false, message: 'Revise la configuración de Resend y los destinatarios.' };
     }
 
     const result = await sendAdminAlert('Correo de prueba — Casavivienda', {
@@ -37,9 +37,13 @@ export async function sendAdminMailTest(): Promise<ActionResult> {
         dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Madrid',
       }).format(new Date()),
     });
-    if (!result.sent) return { success: false, message: `Gmail no aceptó el envío. Código ${result.reason}.` };
-    if (result.warning) return { success: false, message: 'Gmail solo aceptó el correo para parte de los destinatarios.' };
-    return { success: true, message: 'Gmail aceptó el correo de prueba. Compruebe la bandeja de entrada y el correo no deseado.' };
+    if (!result.sent) {
+      const code = result.providerCode ?? result.reason;
+      console.error('RESEND_ADMIN_TEST_FAILED', { code });
+      return { success: false, message: `Resend no aceptó el envío. Código ${code}.` };
+    }
+    console.info('RESEND_ADMIN_TEST_ACCEPTED', { providerId: result.providerId });
+    return { success: true, message: 'Resend aceptó el correo de prueba. Compruebe la bandeja de entrada y el correo no deseado.' };
   } catch {
     return { success: false, message: 'No se pudo completar el diagnóstico.' };
   }

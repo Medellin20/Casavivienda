@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database, ReservationNotification } from '../../types/database';
 import { reservationEmail } from '../../lib/notifications/reservation';
-import { sendAdminAlert, type EmailAlertResult } from '../../lib/notifications/gmail';
+import { sendAdminAlert, type EmailAlertResult } from '../../lib/notifications/resend';
 
 export default async function runReservationNotifications() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,16 +31,27 @@ export default async function runReservationNotifications() {
         const email = reservationEmail(data);
         const result: EmailAlertResult = await sendAdminAlert(email.subject, email.details, {
           dossierUrl: email.dossierUrl,
-          messageId: `<reservation-${job.id}@casavivienda.invalid>`,
+          idempotencyKey: `reservation-alert/${job.id}`,
         });
         accepted = result.sent;
-        failureCode = result.sent ? result.warning ?? null : result.reason;
+        failureCode = result.sent ? null : result.reason;
+        if (result.sent) {
+          console.info('RESERVATION_NOTIFICATION_ACCEPTED', { jobId: job.id, attempt: job.attempts, providerId: result.providerId });
+        } else {
+          console.error('RESERVATION_NOTIFICATION_FAILED', {
+            jobId: job.id, attempt: job.attempts, code: result.providerCode ?? result.reason,
+          });
+        }
       }
     } catch {
-      // Persist a fixed code, never an exception or SMTP response with personal information.
+      // Keep exceptions and provider responses with personal information out of logs.
       failureCode = 'delivery_failed';
+      console.error('RESERVATION_NOTIFICATION_FAILED', { jobId: job.id, attempt: job.attempts, code: failureCode });
     }
 
+    if (failureCode === 'snapshot_unavailable') {
+      console.error('RESERVATION_NOTIFICATION_FAILED', { jobId: job.id, attempt: job.attempts, code: failureCode });
+    }
     const finished = await db.rpc('finish_reservation_notification', {
       job_id: job.id, attempt_number: job.attempts, accepted, failure_code: failureCode,
     });
@@ -50,7 +61,7 @@ export default async function runReservationNotifications() {
     }
   }
 
-  // Keep each invocation bounded and allow separate jobs to wait for SMTP concurrently.
+  // Keep each invocation bounded and allow separate jobs to wait for Resend concurrently.
   const results = await Promise.allSettled([processOne(), processOne(), processOne()]);
   if (results.some((result) => result.status === 'rejected')) {
     console.error('RESERVATION_QUEUE_INVOCATION_FAILED');

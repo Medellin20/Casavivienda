@@ -1,3 +1,3 @@
 import 'server-only';
 
-export { getGmailDiagnostics, sendAdminAlert } from './gmail';
+export { getResendDiagnostics, sendAdminAlert } from './resend';

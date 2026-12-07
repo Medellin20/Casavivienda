@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { sendAdminMailTest, retryReservationNotification } from '@/actions/admin-notifications';
 import { NotificationAction } from '@/components/admin/notification-action';
 import { isValidAdminSessionToken } from '@/lib/auth/admin-session';
-import { getGmailDiagnostics } from '@/lib/notifications/email';
+import { getResendDiagnostics } from '@/lib/notifications/email';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { ADMIN_SESSION_COOKIE } from '@/lib/utils/constants';
 import { formatDateTime } from '@/lib/utils/format';
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
 const LABELS = {
   pending: 'En cola',
   sending: 'Enviando',
-  sent: 'Aceptada por Gmail',
+  sent: 'Aceptada por el proveedor',
   failed: 'Envío fallido',
 };
 const PAGE_SIZE = 25;
@@ -26,7 +26,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     redirect('/admin/login');
   }
 
-  const diagnostics = getGmailDiagnostics();
+  const diagnostics = getResendDiagnostics();
   const db = createAdminClient();
   const status = Object.hasOwn(LABELS, searchParams.status ?? '') ? searchParams.status as ReservationNotification['status'] : undefined;
   const rawPage = Number(searchParams.page ?? 1);
@@ -48,14 +48,14 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     <div className="space-y-5">
       <h1 className="text-2xl font-extrabold text-ink-900">Notificaciones por correo</h1>
       <section className="space-y-3 rounded-2xl border border-ink-100 bg-white p-5">
-        <h2 className="font-bold">Configuración de Gmail en el servidor</h2>
+        <h2 className="font-bold">Configuración de Resend en el servidor</h2>
         <dl className="space-y-1 text-sm text-ink-700">
-          <div><dt className="inline font-semibold">Cuenta Gmail </dt><dd className="inline">{diagnostics.userConfigured ? 'Configurada' : 'Pendiente de configurar'}</dd></div>
-          <div><dt className="inline font-semibold">Contraseña de aplicación </dt><dd className="inline">{diagnostics.passwordConfigured ? 'Configurada' : 'Pendiente de configurar'}</dd></div>
+          <div><dt className="inline font-semibold">Clave de API </dt><dd className="inline">{diagnostics.apiKeyConfigured ? 'Configurada' : 'Pendiente de configurar'}</dd></div>
+          <div><dt className="inline font-semibold">Remitente </dt><dd className="inline">{diagnostics.senderValid ? 'Formato válido' : diagnostics.senderConfigured ? 'Formato no válido' : 'Pendiente de configurar'}</dd></div>
           <div><dt className="inline font-semibold">Destinatarios </dt><dd className="inline">{diagnostics.recipientsValid ? 'Formato válido' : diagnostics.recipientsConfigured ? 'Formato no válido' : 'Pendientes de configurar'}</dd></div>
         </dl>
         <NotificationAction action={sendAdminMailTest} label="Enviar correo de prueba" />
-        <p className="text-xs text-ink-500">Un envío de prueba cada cinco minutos. Revise la bandeja de entrada tras la aceptación de Gmail.</p>
+        <p className="text-xs text-ink-500">Un envío de prueba cada cinco minutos. Revise la bandeja de entrada tras la aceptación de Resend.</p>
       </section>
 
       <nav aria-label="Filtrar notificaciones por estado" className="flex flex-wrap gap-4 text-sm text-canal-800">
@@ -80,7 +80,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
             </div>
             <p>{job.notification_type === 'viewing' ? 'Reserva' : 'Solicitud de alquiler'} · {formatDateTime(job.created_at)} · {job.attempts} intento(s)</p>
             {job.next_attempt_at && <p>Próximo intento desde {formatDateTime(job.next_attempt_at)}</p>}
-            {job.sent_at && <p>Gmail aceptó el envío el {formatDateTime(job.sent_at)}</p>}
+            {job.sent_at && <p>El proveedor aceptó el envío el {formatDateTime(job.sent_at)}</p>}
             {job.last_error && <p>Código técnico <code>{job.last_error}</code></p>}
             {history.length > 0 && (
               <details>
@@ -90,7 +90,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                     <li key={attempt.attempt}>
                       #{attempt.attempt} · {formatDateTime(attempt.started_at)} ·{' '}
                       {attempt.finished_at ? formatDateTime(attempt.finished_at) : 'En curso'}
-                      {' · '}{attempt.error_code ?? (attempt.finished_at ? 'Aceptado por Gmail' : 'Sin respuesta')}
+                      {' · '}{attempt.error_code ?? (attempt.finished_at ? 'Aceptado por el proveedor' : 'Sin respuesta')}
                     </li>
                   ))}
                 </ul>

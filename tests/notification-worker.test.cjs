@@ -61,10 +61,10 @@ test('uses the archived data, preserves the event identifier and reports a retry
   const worker = load('netlify/functions/reservation-notifications.mts', {
     '@supabase/supabase-js': { createClient: () => db },
     '../../lib/notifications/reservation': email,
-    '../../lib/notifications/gmail': {
+    '../../lib/notifications/resend': {
       sendAdminAlert: async (subject, details, options) => {
         messages.push({ subject, details, options });
-        return messages.length === 1 ? { sent: false, reason: 'smtp_timeout' } : { sent: true };
+        return messages.length === 1 ? { sent: false, reason: 'delivery_failed', providerCode: 'resend_timeout' } : { sent: true, providerId: 'provider-id' };
       },
     },
   }).default;
@@ -75,12 +75,13 @@ test('uses the archived data, preserves the event identifier and reports a retry
   assert.equal(messages[0].details['Animales de compañía'], 'No');
   assert.equal(messages[0].details.Teléfono, undefined);
   assert.equal(messages[0].options.dossierUrl, 'https://casavivienda.example.invalid/admin/reservations?request=request-1');
-  assert.deepEqual(outcomes[0], { job_id: 'job-1', attempt_number: 1, accepted: false, failure_code: 'smtp_timeout' });
+  assert.deepEqual(outcomes[0], { job_id: 'job-1', attempt_number: 1, accepted: false, failure_code: 'delivery_failed' });
 
   // Simulate the database making the event available after the retry delay.
   claimed = false;
   job.attempts = 2;
   assert.equal((await worker()).status, 204);
-  assert.equal(messages[1].options.messageId, messages[0].options.messageId);
+  assert.equal(messages[0].options.idempotencyKey, 'reservation-alert/job-1');
+  assert.equal(messages[1].options.idempotencyKey, messages[0].options.idempotencyKey);
   assert.deepEqual(outcomes[1], { job_id: 'job-1', attempt_number: 2, accepted: true, failure_code: null });
 });

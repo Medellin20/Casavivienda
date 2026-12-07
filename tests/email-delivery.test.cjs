@@ -4,117 +4,105 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 
-function load(sendMail) {
+const moduleOptions = { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true };
+const env = {
+  RESEND_API_KEY: 'test-only-key',
+  RESEND_FROM_EMAIL: 'reservas@casavivienda.space',
+  ALERT_EMAIL: 'admin@example.com; ADMIN@example.com',
+};
+
+function load(send, overrides = {}, signal = AbortSignal) {
+  const translations = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/utils/spanish-display.ts', 'utf8'), {
+    compilerOptions: moduleOptions,
+  }).outputText, translations);
   const context = {
     exports: {},
-    console: { log() {}, error() {} },
-    process: { env: {
-      GMAIL_USER: 'sender@example.com', GMAIL_APP_PASSWORD: 'test-password', ALERT_EMAIL: 'admin@example.com',
-    } },
-    require: (name) => name === '../utils/spanish-display' ? loadSpanishDisplay() : name === 'server-only' ? {} : {
-      createTransport: () => ({
-        verify: () => { throw new Error('Redundant SMTP verification'); },
-        sendMail,
-      }),
+    process: { env: { ...env, ...overrides } },
+    AbortSignal: signal,
+    require: name => name === '../utils/spanish-display' ? translations.exports : {
+      Resend: class {
+        constructor(key, options) {
+          assert.equal(key, env.RESEND_API_KEY);
+          assert.equal(options.baseUrl, 'https://api.resend.com');
+          this.emails = { send };
+        }
+      },
     },
   };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/notifications/gmail.ts', 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017, esModuleInterop: true },
-  }).outputText, context);
-  return context.exports.sendAdminAlert;
-}
-
-test('sends directly without a preliminary SMTP connection', async () => {
-  let calls = 0;
-  const send = load(async (message) => {
-    calls++;
-    assert.equal(message.to[0], 'admin@example.com');
-    assert.equal(message.subject, 'Test');
-    assert(message.text.includes('Client: Example'));
-    return { messageId: 'test-id', accepted: ['admin@example.com'], rejected: [] };
-  });
-  assert.equal((await send('Test', { Client: 'Example' })).sent, true);
-  assert.equal(calls, 1);
-});
-
-test('waits for SMTP acceptance before reporting success', async () => {
-  let accept;
-  const send = load(() => new Promise((resolve) => { accept = resolve; }));
-  let finished = false;
-  const result = send('Test', {}).then((value) => { finished = true; return value; });
-  await Promise.resolve();
-  assert.equal(finished, false);
-  accept({ messageId: 'test-id', accepted: ['admin@example.com'], rejected: [] });
-  assert.equal((await result).sent, true);
-});
-
-test('preserves delivery failure reporting', async () => {
-  const send = load(async () => { throw new Error('SMTP unavailable'); });
-  const result = await send('Test', {});
-  assert.equal(result.sent, false);
-  assert.equal(result.reason, 'delivery_failed');
-});
-
-function loadSpanishDisplay() {
-  const context = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/utils/spanish-display.ts', 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017 },
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/notifications/resend.ts', 'utf8'), {
+    compilerOptions: moduleOptions,
   }).outputText, context);
   return context.exports;
 }
 
-test('localizes email labels and known values while preserving submitted content', async () => {
+test('sends the Spanish reservation template through Resend using the configured sender and recipient', async () => {
   const details = {
-    'Animales de compañía': 'Sí',
+    Cliente: 'Ana de Prueba',
+    'Fecha de solicitud': '7 de diciembre de 2026',
     'Contrato de trabajo': 'CDI',
-    'Interior': 'Ongemeubileerd',
-    Message: 'Oui, je souhaite visiter. <script>test</script>',
-    Client: 'François Dupont',
-    Email: 'francois@example.com',
+    Mensaje: '<script>test</script>',
   };
-  const before = JSON.stringify(details);
-  let delivered;
-  const send = load(async (message) => { delivered = message; return { messageId: 'test-id', accepted: ['admin@example.com'], rejected: [] }; });
-  assert.equal((await send('Nueva solicitud de visita — VIS-123', details)).sent, true);
-  assert.equal(delivered.subject, 'Nueva solicitud de visita — VIS-123');
-  assert.match(delivered.text, /Animales de compañía: Sí/);
-  assert.match(delivered.text, /Contrato de trabajo: Contrato indefinido/);
-  assert.match(delivered.text, /Interior: Sin amueblar/);
-  assert(delivered.text.includes(details.Message));
-  assert(delivered.text.includes(details.Client));
-  assert(delivered.html.includes('lang="es"'));
-  assert.equal(delivered.from.name, 'Casavivienda');
-  assert(!delivered.html.includes('<script>'));
-  assert.equal(JSON.stringify(details), before);
+  const options = {
+    idempotencyKey: 'reservation-alert/job-1',
+    dossierUrl: 'https://casavivienda.space/admin/reservations?request=job-1',
+  };
+  const messages = [];
+  const { sendAdminAlert } = load(async (message, request) => {
+    assert.equal(request.idempotencyKey, options.idempotencyKey);
+    assert(request.signal instanceof AbortSignal);
+    messages.push(JSON.stringify(message));
+    assert.equal(message.from, 'Casavivienda <reservas@casavivienda.space>');
+    assert.equal(message.to.length, 1);
+    assert.equal(message.to[0], 'admin@example.com');
+    assert.match(message.text, /Contrato de trabajo: Contrato indefinido/);
+    assert.match(message.text, /Abrir expediente/);
+    assert.match(message.html, /lang="es"/);
+    assert.match(message.html, /7 de diciembre de 2026/);
+    assert(!message.html.includes('<script>'));
+    return { data: { id: 'provider-id' }, error: null };
+  });
+  assert.equal((await sendAdminAlert('Nueva solicitud', details, options)).providerId, 'provider-id');
+  await sendAdminAlert('Nueva solicitud', details, options);
+  assert.equal(messages[0], messages[1], 'Retries must keep the same payload for an idempotency key');
 });
 
+test('skips sending and exposes only flags when the configuration is incomplete or invalid', async () => {
+  const send = async () => assert.fail('Invalid configuration must not call Resend');
+  const missing = load(send, { RESEND_API_KEY: '' });
+  assert.equal(missing.getResendDiagnostics().apiKeyConfigured, false);
+  assert.equal((await missing.sendAdminAlert('Test', {})).reason, 'not_configured');
+  const invalid = load(send, { ALERT_EMAIL: 'invalid' });
+  assert.equal(invalid.getResendDiagnostics().recipientsValid, false);
+  assert.equal((await invalid.sendAdminAlert('Test', {})).reason, 'invalid_recipient');
+  const from = load(send, { RESEND_FROM_EMAIL: 'casavivienda.space' });
+  assert.equal(from.getResendDiagnostics().senderValid, false);
+  assert.equal((await from.sendAdminAlert('Test', {})).reason, 'not_configured');
+});
 
-test('sanitizes SMTP authentication, connection and timeout errors', async () => {
-  for (const [error, reason] of [
-    [{ code: 'EAUTH', responseCode: 535 }, 'smtp_auth'],
-    [{ code: 'ECONNREFUSED' }, 'smtp_connection'],
-    [{ code: 'ETIMEDOUT' }, 'smtp_timeout'],
-    [{ code: 'EENVELOPE', responseCode: 550 }, 'smtp_rejected'],
+test('returns sanitized, actionable provider codes for rejected requests', async () => {
+  for (const [statusCode, name, expected] of [
+    [401, 'invalid_api_key', 'resend_auth'],
+    [403, 'validation_error', 'resend_forbidden'],
+    [409, 'invalid_idempotent_request', 'resend_idempotency_conflict'],
+    [429, 'rate_limit_exceeded', 'resend_rate_limit'],
+    [500, 'application_error', 'resend_unavailable'],
+    [null, 'application_error', 'resend_network'],
   ]) {
-    const send = load(async () => { throw { ...error, message: 'private SMTP response' }; });
-    const result = await send('Test', {});
+    const { sendAdminAlert } = load(async () => ({
+      error: { statusCode, name, message: 'private provider response' },
+    }));
+    const result = await sendAdminAlert('Test', {});
     assert.equal(result.sent, false);
-    assert.equal(result.reason, reason);
-    assert(!JSON.stringify(result).includes('private SMTP response'));
+    assert.equal(result.reason, 'delivery_failed');
+    assert.equal(result.providerCode, expected);
+    assert(!JSON.stringify(result).includes('private'));
   }
 });
 
-test('uses a stable event message ID and exposes partial SMTP rejection', async () => {
-  const send = load(async (mail) => {
-    assert.equal(mail.messageId, '<reservation-job@casavivienda.invalid>');
-    assert.match(mail.text, /Abrir expediente:/);
-    assert.match(mail.html, /href="https:\/\/example.invalid\/admin\/reservations\?request=job"/);
-    return { accepted: ['admin@example.com'], rejected: ['other@example.com'] };
-  });
-  const result = await send('Test', {}, {
-    messageId: '<reservation-job@casavivienda.invalid>',
-    dossierUrl: 'https://example.invalid/admin/reservations?request=job',
-  });
-  assert.equal(result.sent, true);
-  assert.equal(result.warning, 'partial_rejection');
+test('distinguishes timeouts from a provider response without an email ID', async () => {
+  const timedOut = load(async () => { throw new Error('Timeout'); }, {}, { timeout: () => AbortSignal.abort() });
+  assert.equal((await timedOut.sendAdminAlert('Test', {})).providerCode, 'resend_timeout');
+  const noMessageId = load(async () => ({ data: {}, error: null }));
+  assert.equal((await noMessageId.sendAdminAlert('Test', {})).providerCode, 'resend_invalid_response');
 });
