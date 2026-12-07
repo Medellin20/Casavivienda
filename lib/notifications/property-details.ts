@@ -45,7 +45,7 @@ export function getPropertyEmailDetails(
     'Tipo de transacción': propertyOptionLabel('transaction_type', property.transaction_type),
     'Gastos mensuales': property.service_charges === null ? undefined : formatPrice(property.service_charges),
     'Depósito de garantía': property.deposit_amount === null ? undefined : formatPrice(property.deposit_amount),
-    'Gastos de visita': property.viewing_fee === null ? undefined : formatPrice(property.viewing_fee),
+    'Gastos de reserva': property.viewing_fee === null ? undefined : formatPrice(property.viewing_fee),
     Superficie: property.surface === null ? undefined : `${property.surface} m²`,
     Dormitorios: property.bedrooms,
     'Baños': property.bathrooms,

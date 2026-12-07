@@ -20,13 +20,13 @@ export async function updateViewingStatus(
   }
 
   if (!['pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'completed'].includes(status)) {
-    return { success: false, message: 'Estatus de visita inválida.' };
+    return { success: false, message: 'Estado de reserva no válido.' };
   }
 
   const supabase = createAdminClient();
 
   const { data: current } = await supabase.from('viewing_requests').select('status').eq('id', id).maybeSingle();
-  if (!current) return { success: false, message: 'No se ha encontrado una solicitud de visita.' };
+  if (!current) return { success: false, message: 'No se ha encontrado una solicitud de reserva.' };
 
   const { error } = await supabase
     .from('viewing_requests')
@@ -46,7 +46,7 @@ export async function updateViewingStatus(
 
   revalidateStatusViews();
 
-  return { success: true, message: 'Situación de la visita actualizada.' };
+  return { success: true, message: 'Estado de la reserva actualizado.' };
 }
 
 export async function approveViewing(viewingId: string): Promise<ActionResult> {

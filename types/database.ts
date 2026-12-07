@@ -132,6 +132,17 @@ export interface PropertyWithRelations extends Property {
   amenities: Amenity[];
 }
 
+export type ViewingContractData = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  currentAddress: string;
+  desiredMoveInDate: string;
+  durationMonths: number;
+  occupantsCount: number;
+};
+
 export interface ViewingRequest {
   id: string;
   reference: string;
@@ -139,6 +150,7 @@ export interface ViewingRequest {
   client_id: string;
   requested_date: string;
   requested_time_slot: string;
+  contract_data: ViewingContractData | null;
   status: ViewingStatus;
   fee_amount: number;
   stripe_checkout_session_id: string | null;

@@ -31,7 +31,7 @@ function getStripeClient(): Stripe {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) {
     throw new Error(
-      'Falta STRIPE_SECRET_KEY. Añade la clave secreta de Stripe en .env.local para habilitar el pago de los gastos de visita.'
+      'Falta STRIPE_SECRET_KEY. Añade la clave secreta de Stripe en .env.local para habilitar el pago de los gastos de reserva.'
     );
   }
   return new Stripe(key, { apiVersion: '2024-06-20' });

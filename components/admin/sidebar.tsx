@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
+  CalendarCheck,
   Building2,
   PlusCircle,
   Users,
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'Panel de control', icon: LayoutDashboard, exact: true },
   { href: '/admin/appartements', label: 'Nuestras viviendas', icon: Building2 },
   { href: '/admin/appartements/nouveau', label: 'Añadir una vivienda', icon: PlusCircle },
+  { href: '/admin/visites', label: 'Reservas', icon: CalendarCheck },
   { href: '/admin/garanties', label: 'Garantías', icon: ShieldCheck },
   { href: '/admin/remboursements', label: 'Reembolsos', icon: RefreshCcw },
   { href: '/admin/clients', label: 'Clientes', icon: Users },

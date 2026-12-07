@@ -106,9 +106,9 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           )}
 
           {bookable && (
-            <Link href={`/appartements/${property.slug}/visite`}
+            <Link href={`/appartements/${property.slug}/reserva`}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-canal-600 px-4 py-2 font-semibold text-white hover:bg-canal-700">
-              <MessageCircle size={18} aria-hidden /> Ver opciones de visita y reserva
+              <MessageCircle size={18} aria-hidden /> Solicitar una reserva
             </Link>
           )}
         </div>

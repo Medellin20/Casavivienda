@@ -18,8 +18,7 @@ import type { ActionResult } from '@/types';
 import { getSiteSettings } from '@/lib/data/site-settings';
 
 export async function createViewingRequest(
-  input: ViewingRequestInput,
-  propertySlug: string
+  input: ViewingRequestInput
 ): Promise<ActionResult<{ reference: string }>> {
   /*
    * Validation du formulaire.
@@ -147,8 +146,18 @@ export async function createViewingRequest(
         initialStatus,
 
       fee_amount: viewingFee,
+      contract_data: {
+        firstName: parsed.data.firstName,
+        lastName: parsed.data.lastName,
+        email: parsed.data.email,
+        phone: parsed.data.phone,
+        currentAddress: parsed.data.currentAddress,
+        desiredMoveInDate: parsed.data.desiredMoveInDate,
+        durationMonths: parsed.data.durationMonths,
+        occupantsCount: parsed.data.occupantsCount,
+      },
     })
-    .select('*')
+    .select('id')
     .single();
 
   if (
@@ -157,7 +166,7 @@ export async function createViewingRequest(
   ) {
     console.error(
       'VIEWING REQUEST ERROR:',
-      insertError
+      insertError?.code
     );
 
     return {
@@ -219,7 +228,7 @@ export async function createViewingRequest(
    */
   const emailResult =
     await sendAdminAlert(
-      `Nueva solicitud de visita — ${reference}`,
+      `Nueva solicitud de reserva — ${reference}`,
       {
         Referencia:
           reference,
@@ -228,7 +237,7 @@ export async function createViewingRequest(
           property,
           await getAmenityLabels(property.id)
         ),
-        'Gastos de visita': formatPrice(viewingFee),
+        'Gastos de reserva': formatPrice(viewingFee),
         'Enlace de pago': siteSettings.payment_link,
 
         Cliente:
@@ -285,7 +294,7 @@ export async function createViewingRequest(
     success: true,
 
     message:
-      'Su solicitud de visita ha sido confirmada.',
+      'Su solicitud de reserva ha sido recibida.',
 
     data: {
       reference,

@@ -7,7 +7,7 @@ import { getPropertyBySlug } from '@/lib/data/properties';
 import { ViewingRequestForm } from '@/components/forms/viewing-request-form';
 import { getSiteSettings } from '@/lib/data/site-settings';
 
-export const metadata: Metadata = { title: 'Reservar una visita' };
+export const metadata: Metadata = { title: 'Reserva' };
 
 export default async function ViewingRequestPage({ params }: { params: { slug: string } }) {
   const property = await getPropertyBySlug(params.slug);
@@ -29,14 +29,13 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <div className="rounded-2xl border border-ink-100 bg-white p-4 shadow-soft sm:p-8">
-            <h1 className="text-display-sm font-extrabold text-ink-900">Reservar una visita</h1>
+            <h1 className="text-display-sm font-extrabold text-ink-900">Reserva</h1>
             <p className="mt-1.5 text-ink-500">{property.title}</p>
             <div className="mt-8">
               <ViewingRequestForm
                 propertyId={property.id}
-                propertySlug={property.slug}
                 propertyTitle={property.title ?? ''}
-                confirmationUrl={`/appartements/${property.slug}/visite/confirmation`}
+                confirmationUrl={`/appartements/${property.slug}/reserva/confirmation`}
                 viewingFee={viewingFee}
               />
             </div>

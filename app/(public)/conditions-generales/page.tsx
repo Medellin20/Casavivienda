@@ -11,14 +11,14 @@ export default function ConditionsGeneralesPage() {
         Estas condiciones generales regulan el uso del sitio web de Casavivienda y sus servicios de intermediación para el alquiler de apartamentos en España.
       </p>
 
-      <h2>Solicitudes de visita</h2>
+      <h2>Reservas</h2>
       <p>
-        El envío de una solicitud de visita al sitio web es gratuito. El plazo deseado sigue sujeto a la confirmación de Casavivienda, que contacta con el cliente para organizar la cita.
+        El envío de la solicitud de reserva es gratuito. El horario de la visita está sujeto a la confirmación de Casavivienda. Los gastos de reserva se abonan antes de la visita.
       </p>
 
-      <h2>Solicitudes de reserva</h2>
+      <h2>Solicitudes de alquiler</h2>
       <p>
-        El envío de una solicitud de reserva no es una aceptación definitiva y no requiere ningún pago en el sitio. Casavivienda examina el expediente, comunica su decisión y organiza los siguientes pasos directamente con el cliente.
+        El envío de una solicitud de alquiler no es una aceptación definitiva y no requiere ningún pago en el sitio. Casavivienda examina el expediente, comunica su decisión y organiza los siguientes pasos directamente con el cliente.
       </p>
 
       <h2>Responsabilidad</h2>

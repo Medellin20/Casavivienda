@@ -9,12 +9,12 @@ export default function ConfidentialitePage() {
     <LegalPage title="Política de privacidad" updatedAt="21 août 2026">
       <h2>Datos recogidos</h2>
       <p>
-        En el marco de sus solicitudes de visita, reserva o contacto, recopilamos su nombre, apellidos, dirección de correo electrónico, número de teléfono y, en su caso, su profesión, ingresos mensuales estimados y la información adicional que nos comunica.
+        En el marco de sus solicitudes de reserva, alquiler o contacto, recopilamos su nombre, apellidos, dirección de correo electrónico, número de teléfono y, en su caso, su profesión, ingresos mensuales estimados y la información adicional que nos comunica. Para la reserva, también recopilamos su domicilio actual, la fecha de entrada deseada, la duración del alquiler y el número de ocupantes.
       </p>
 
       <h2>Finalidades del tratamiento</h2>
       <p>
-        Estos datos se utilizan únicamente para procesar sus solicitudes de visita y reserva, para seguir su registro de alquiler y para ponerse en contacto con usted al respecto.
+        Estos datos se utilizan únicamente para tramitar sus solicitudes de reserva y alquiler, gestionar su expediente y contactar con usted. Si se confirma la reserva, utilizaremos los datos facilitados para preparar el contrato de alquiler.
       </p>
 
       <h2>Conservación de datos</h2>

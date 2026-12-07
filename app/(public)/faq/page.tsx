@@ -4,22 +4,22 @@ import { FadeIn } from '@/components/ui/fade-in';
 
 export const metadata: Metadata = {
   title: 'FAQ',
-  description: 'Preguntas frecuentes sobre visitas, reservas, garantías y reembolsos en Casavivienda.',
+  description: 'Preguntas frecuentes sobre reservas, solicitudes de alquiler, garantías y reembolsos en Casavivienda.',
 };
 
 const CATEGORIES = [
   {
-    title: 'Visitas',
+    title: 'Reservas',
     items: [
       {
-        question: '¿Cómo pedir una visita?',
+        question: '¿Cómo solicitar una reserva?',
         answer:
-          'Desde la ficha de la vivienda, elige un horario y envíe su solicitud de visita. Nuestro equipo se pondrá en contacto con usted para confirmar la cita.',
+          'Desde la ficha de la vivienda, elija un horario para la visita, complete sus datos para el contrato y envíe la solicitud de reserva. Nuestro equipo se pondrá en contacto con usted para confirmar la cita.',
       },
       {
         question: '¿Tengo que pagar para enviar una solicitud?',
         answer:
-          'Después del envío de su solicitud, se muestran los datos bancarios y su referencia de transferencia. Los gastos de visita se pagan antes de la cita y se le reembolsará si el interior del alojamiento no corresponde a lo que se le ha presentado.',
+          'Después del envío de su solicitud, se muestran los datos bancarios y su referencia de transferencia. Los gastos de reserva se pagan antes de la cita y se le reembolsará si el interior del alojamiento no corresponde a lo que se le ha presentado.',
       },
       {
         question: '¿Puedo modificar mi solicitud?',
@@ -29,10 +29,10 @@ const CATEGORIES = [
     ],
   },
   {
-    title: 'Reserva',
+    title: 'Solicitud de alquiler',
     items: [
       {
-        question: '¿Qué pasa después de enviar mi solicitud de reserva?',
+        question: '¿Qué pasa después de enviar mi solicitud de alquiler?',
         answer:
           'Nuestro equipo examina su expediente (profesión, ingresos y duración deseada), le comunica su decisión y organiza la continuación.',
       },

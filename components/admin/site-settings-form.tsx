@@ -61,16 +61,16 @@ export function SiteSettingsForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
-        <Label htmlFor="viewingFee">Gastos de visita (€)</Label>
+        <Label htmlFor="viewingFee">Gastos de reserva (€)</Label>
         <Input id="viewingFee" type="number" min="0" step="0.01" {...register('viewingFee')} />
         <FieldError message={errors.viewingFee?.message} />
-        <p className="mt-1 text-xs text-ink-400">Este importe se aplica a las visitas de todos los apartamentos.</p>
+        <p className="mt-1 text-xs text-ink-400">Este importe se aplica a las reservas de todos los apartamentos.</p>
       </div>
       <div>
         <Label htmlFor="paymentLink">Enlace de pago</Label>
         <Input id="paymentLink" type="url" {...register('paymentLink')} />
         <FieldError message={errors.paymentLink?.message} />
-        <p className="mt-1 text-xs text-ink-400">Este enlace sirve para el pago de visitas y reservas.</p>
+        <p className="mt-1 text-xs text-ink-400">Este enlace sirve para el pago de reservas y garantías.</p>
       </div>
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-ink-100 bg-sand-50 p-3.5">
         <Checkbox id="showPaymentLink" {...register('showPaymentLink')} />
@@ -90,7 +90,7 @@ export function SiteSettingsForm({
             Mostrar los datos bancarios en las páginas de confirmación
           </span>
           <span className="mt-0.5 block text-xs text-ink-500">
-            Mostrar los datos bancarios junto al enlace de pago después de una solicitud de visita o reserva.
+            Mostrar los datos bancarios junto al enlace de pago después de una solicitud de reserva o alquiler.
           </span>
         </span>
       </label>

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -31,174 +32,64 @@ import { formatContactPhoneInput } from '@/lib/utils/phone';
 import { formatPrice } from '@/lib/utils/format';
 
 const STEPS = [
-  'Fecha y datos de contacto',
-  'Resumen y pago',
+  'Fecha y datos para el contrato',
+  'Revisar solicitud',
 ] as const;
 
 export function ViewingRequestForm({
   propertyId,
-  propertySlug,
   propertyTitle,
   confirmationUrl,
   viewingFee,
 }: {
   propertyId: string;
-  propertySlug: string;
   propertyTitle: string;
   confirmationUrl: string;
   viewingFee: number;
 }) {
   const router = useRouter();
   const [step, setStep] = React.useState(0);
-const [isSending, setIsSending] = React.useState(false);
-  const [viewingReference, setViewingReference] = React.useState<string | null>(null);
-const storageKey = `viewing-flow:${propertySlug}`;
-const hasRestoredFlow = React.useRef(false);
-
-React.useEffect(() => {
-  const savedStep = sessionStorage.getItem(`${storageKey}:step`);
-  const savedReference = sessionStorage.getItem(`${storageKey}:reference`);
-
-  if (savedStep) {
-    const parsedStep = Number(savedStep);
-    if (Number.isInteger(parsedStep) && parsedStep >= 0 && parsedStep < STEPS.length) {
-      setStep(parsedStep);
-    }
-  }
-
-  if (savedReference) setViewingReference(savedReference);
-  hasRestoredFlow.current = true;
-}, [storageKey]);
-
-React.useEffect(() => {
-  if (!hasRestoredFlow.current) return;
-  sessionStorage.setItem(`${storageKey}:step`, String(step));
-
-  if (viewingReference) {
-    sessionStorage.setItem(`${storageKey}:reference`, viewingReference);
-  }
-}, [step, storageKey, viewingReference]);
-
-  /*
-   * Date minimale autorisée.
-   *
-   * On évite toISOString() car celui-ci travaille en UTC
-   * et peut provoquer un décalage de date selon le fuseau horaire.
-   */
-  const minDate = React.useMemo(() => {
-    const today = new Date();
-
-    const year = today.getFullYear();
-    const month = String(today.getMonth() + 1).padStart(2, '0');
-    const day = String(today.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }, []);
-
+  const [isSending, setIsSending] = React.useState(false);
+  const submitting = React.useRef(false);
+  const minDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
   const {
     register,
-    getValues,
+    handleSubmit,
     setValue,
-    trigger,
     watch,
     formState: { errors },
   } = useForm<ViewingRequestInput>({
     resolver: zodResolver(viewingRequestSchema),
-
-    defaultValues: {
-      propertyId,
-
-      requestedDate: '',
-      requestedTimeSlot: '',
-
-      firstName: '',
-      lastName: '',
-      email: '',
-      phone: '',
-    },
-
+    defaultValues: { propertyId },
     mode: 'onTouched',
   });
 
   const values = watch();
 
-  /**
-   * Passe à l'étape suivante.
-   */
-  async function goNext() {
-    /*
-     * Étape 0
-     * -------
-     * Vérification de la date et du créneau.
-     */
+  const goNext = handleSubmit(async (data) => {
     if (step === 0) {
-      const formattedPhone = formatContactPhoneInput(getValues('phone') || '');
-      setValue('phone', formattedPhone, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-
-      const valid = await trigger([
-        'requestedDate',
-        'requestedTimeSlot',
-        'firstName',
-        'lastName',
-        'email',
-        'phone',
-      ]);
-
-      if (!valid) {
-        return;
-      }
-
       setStep(1);
       return;
     }
 
-    /*
-     * Étape 1
-     * -------
-     * On formate le téléphone avant de valider.
-     */
-    if (step === 1) {
-      if (isSending) return;
-
-      const valid = await trigger([
-        'requestedDate',
-        'requestedTimeSlot',
-        'firstName',
-        'lastName',
-        'email',
-        'phone',
-      ]);
-
-      if (!valid || viewingReference) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setIsSending(true);
+    try {
+      const result = await createViewingRequest(data);
+      if (!result.success || !result.data) {
+        toast.error(result.message || 'No se pudo enviar la solicitud.');
         return;
       }
 
-      setIsSending(true);
-      try {
-        const result = await createViewingRequest({ ...getValues() }, propertySlug);
-
-        if (!result.success || !result.data) {
-          toast.error(result.message || 'La solicitud no pudo ser enviada.');
-          return;
-        }
-
-        setViewingReference(result.data.reference);
-        router.replace(`${confirmationUrl}?ref=${encodeURIComponent(result.data.reference)}`);
-      } finally {
-        setIsSending(false);
-      }
+      router.replace(`${confirmationUrl}?ref=${encodeURIComponent(result.data.reference)}`);
+    } catch {
+      toast.error('No se pudo enviar la solicitud. Inténtelo de nuevo.');
+    } finally {
+      submitting.current = false;
+      setIsSending(false);
     }
-  }
-
-  /**
-   * Retour à l'étape précédente.
-   */
-  function goBack() {
-    setStep((currentStep) => Math.max(0, currentStep - 1));
-  }
+  }, () => setStep(0));
 
   return (
     <div>
@@ -251,11 +142,7 @@ React.useEffect(() => {
           FORMULAIRE
           ================================= */}
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
+      <form onSubmit={goNext} noValidate>
         {/* =================================
             ÉTAPE 1 : DATE ET CRÉNEAU
             ================================= */}
@@ -266,14 +153,14 @@ React.useEffect(() => {
               <CalendarClock className="h-5 w-5 text-canal-600" />
 
               <h3 className="font-bold">
-                Elige una fecha y una hora</h3>
+                Fecha y hora de la visita</h3>
             </div>
 
             {/* DATE */}
 
             <div>
               <Label htmlFor="requestedDate">
-                Fecha deseada</Label>
+                Fecha deseada para la visita</Label>
 
               <Input
                 id="requestedDate"
@@ -422,6 +309,40 @@ React.useEffect(() => {
           </div>
         )}
 
+        {step === 0 && (
+          <fieldset className="mt-8 space-y-4">
+            <legend className="font-bold text-ink-700">Datos para el contrato de alquiler</legend>
+            <p className="text-sm text-ink-600">
+              Usaremos estos datos para preparar el contrato si se confirma su reserva.
+              {' '}Consulte nuestra <Link href="/confidentialite" className="underline">política de privacidad</Link>.
+            </p>
+            <div>
+              <Label htmlFor="currentAddress">¿Cuál es su domicilio actual?</Label>
+              <Input id="currentAddress" autoComplete="street-address" maxLength={250}
+                placeholder="Calle, número, código postal, localidad y país"
+                {...register('currentAddress')} />
+              <FieldError message={errors.currentAddress?.message} />
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="desiredMoveInDate">¿Cuándo desea mudarse?</Label>
+                <Input id="desiredMoveInDate" type="date" min={minDate} {...register('desiredMoveInDate')} />
+                <FieldError message={errors.desiredMoveInDate?.message} />
+              </div>
+              <div>
+                <Label htmlFor="durationMonths">¿Cuántos meses desea alquilar?</Label>
+                <Input id="durationMonths" type="number" min={1} max={60} {...register('durationMonths', { valueAsNumber: true })} />
+                <FieldError message={errors.durationMonths?.message} />
+              </div>
+              <div>
+                <Label htmlFor="occupantsCount">¿Cuántas personas vivirán en la vivienda?</Label>
+                <Input id="occupantsCount" type="number" min={1} max={10} {...register('occupantsCount', { valueAsNumber: true })} />
+                <FieldError message={errors.occupantsCount?.message} />
+              </div>
+            </div>
+          </fieldset>
+        )}
+
         {/* =================================
             ÉTAPE 2 : RÉCAPITULATIF ET PAIEMENT
             ================================= */}
@@ -477,10 +398,14 @@ React.useEffect(() => {
                   values.phone || '—'
                 }
               />
+              <Row label="Domicilio actual" value={values.currentAddress} />
+              <Row label="Fecha de entrada deseada" value={values.desiredMoveInDate} />
+              <Row label="Duración del alquiler" value={`${values.durationMonths} meses`} />
+              <Row label="Ocupantes" value={String(values.occupantsCount)} />
             </div>
 
             <p className="rounded-xl bg-canal-50 p-4 text-sm leading-relaxed text-ink-600">
-              Gastos de visita de {formatPrice(viewingFee)} deben ser pagados antes de la visita. Se reembolsan íntegramente si el alojamiento no le conviene después de la visita.
+              Los gastos de reserva son de {formatPrice(viewingFee)} y se abonan antes de la visita. Se reembolsan íntegramente si la vivienda no le conviene después de la visita.
             </p>
           </div>
         )}
@@ -495,7 +420,8 @@ React.useEffect(() => {
           <Button
             type="button"
             variant="outline"
-            onClick={goBack}
+            onClick={() => setStep(0)}
+            disabled={isSending}
             className={cn(
               'w-full sm:w-auto',
               step === 0 &&
@@ -510,15 +436,12 @@ React.useEffect(() => {
           {/* CONTINUER */}
 
           <Button
-            type="button"
-            onClick={() => {
-              void goNext();
-            }}
+            type="submit"
             isLoading={isSending}
             disabled={isSending}
             className="w-full sm:w-auto"
           >
-            Continuar
+            {step === 0 ? 'Revisar solicitud' : 'Enviar solicitud de reserva'}
               <ArrowRight className="h-4 w-4" />
           </Button>
 

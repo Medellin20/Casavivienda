@@ -19,7 +19,7 @@ export default function AdminError({
         </div>
         <h1 className="mt-4 text-xl font-extrabold text-ink-900">No se puede cargar esta página</h1>
         <p className="mt-2 text-sm text-ink-500">
-          Puede abrir la lista de solicitudes de visita o volver a intentarlo.
+          Puede abrir la lista de solicitudes de reserva o volver a intentarlo.
         </p>
         {error.digest && <p className="mt-3 text-xs text-ink-400">Referencia técnica: {error.digest}</p>}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
@@ -28,7 +28,7 @@ export default function AdminError({
             Inténtalo de nuevo
           </Button>
           <Link href="/admin/visites">
-            <Button variant="outline" className="w-full">Ver las visitas</Button>
+            <Button variant="outline" className="w-full">Ver las reservas</Button>
           </Link>
         </div>
       </div>

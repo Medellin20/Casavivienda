@@ -68,7 +68,7 @@ export async function getAdminAlerts() {
   ]);
 
   return [
-    ...(reservations ?? []).map((item) => ({ ...item, label: `Reserva ${item.reference} pendiente de revisión`, href: '/admin/reservations', tone: 'warning' as const })),
-    ...(viewings ?? []).map((item) => ({ ...item, label: `Visita ${item.reference} pendiente de organizar`, href: '/admin/visites', tone: 'info' as const })),
+    ...(reservations ?? []).map((item) => ({ ...item, label: `Solicitud de alquiler ${item.reference} pendiente de revisión`, href: '/admin/reservations', tone: 'warning' as const })),
+    ...(viewings ?? []).map((item) => ({ ...item, label: `Reserva ${item.reference} pendiente de revisión`, href: '/admin/visites', tone: 'info' as const })),
   ].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10);
 }

@@ -5,7 +5,7 @@ import { SectionHeading } from '@/components/ui/section-heading';
 
 export const metadata: Metadata = {
   title: 'Cómo funciona',
-  description: 'Descubra cómo encontrar, visitar y reservar su apartamento en España con Casavivienda.',
+  description: 'Descubra cómo encontrar y reservar su apartamento en España con Casavivienda.',
 };
 
 const STEPS = [
@@ -23,9 +23,9 @@ const STEPS = [
   },
   {
     icon: CalendarClock,
-    title: 'Reserva una visita',
+    title: 'Solicite una reserva',
     description:
-      'Seleccione una fecha y un intervalo horario, informe sus datos y envíe su solicitud.',
+      'Seleccione un horario para la visita y complete los datos para el contrato de alquiler.',
   },
   {
     icon: PenTool,

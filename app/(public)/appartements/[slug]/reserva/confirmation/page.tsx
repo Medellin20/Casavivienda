@@ -11,18 +11,20 @@ import { getBankSettings } from '@/lib/data/bank';
 import { BankTransferInstructions } from '@/components/shared/bank-transfer-instructions';
 import { formatPrice } from '@/lib/utils/format';
 
-export const metadata = { title: 'Solicitud de visita enviada' };
+export const metadata = { title: 'Solicitud de reserva enviada' };
 
 export default async function ViewingConfirmationPage({
+  params,
   searchParams,
 }: {
+  params: { slug: string };
   searchParams: { ref?: string };
 }) {
   if (!searchParams.ref) notFound();
   const viewing = await getViewingByReference(searchParams.ref);
-  if (!viewing) notFound();
+  if (!viewing || viewing.properties?.slug !== params.slug) notFound();
 
-  const property = (viewing as any).properties;
+  const property = viewing.properties;
   const {
     payment_link: paymentLink,
     show_payment_link: showPaymentLink,
@@ -37,13 +39,13 @@ export default async function ViewingConfirmationPage({
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-8 ring-emerald-50/60">
             <CheckCircle2 className="h-7 w-7" />
           </div>
-          <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Su solicitud de visita ha sido recibida</h1>
+          <h1 className="mt-5 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Su solicitud de reserva ha sido recibida</h1>
           <p className="mt-2 text-sm text-ink-500">Referencia: <span className="font-bold text-canal-800">{viewing.reference}</span></p>
         </div>
 
         <div className="mt-6 grid gap-2 rounded-2xl border border-ink-100 bg-sand-100/50 p-4 text-left text-sm sm:grid-cols-2 sm:gap-x-8 sm:gap-y-3 sm:p-5">
           <Row label="Vivienda" value={property?.title ?? '—'} />
-          <Row label="Fecha" value={formatDate(viewing.requested_date)} />
+          <Row label="Fecha propuesta para la visita" value={formatDate(viewing.requested_date)} />
           <Row label="Horario" value={viewing.requested_time_slot} />
           <div className="flex items-center justify-between gap-3 border-t border-ink-100 pt-2 sm:border-0 sm:pt-0">
             <span className="text-ink-500">Situación</span>
@@ -54,11 +56,11 @@ export default async function ViewingConfirmationPage({
         <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.2fr)] lg:gap-5">
           {showPaymentLink && (
             <section className="rounded-2xl border border-canal-100 bg-canal-50/60 p-4 text-left sm:p-5">
-              <p className="text-xs font-bold uppercase tracking-wider text-canal-700">Gastos de visita pendientes de pago</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-canal-700">Gastos de reserva pendientes de pago</p>
               <p className="mt-1 text-3xl font-extrabold tracking-tight text-ink-900">{formatPrice(viewing.fee_amount)}</p>
-              <p className="mt-2 text-sm leading-relaxed text-ink-600">Abona los gastos mediante el enlace de pago. Puedes consultar el estado de la solicitud en tu expediente.</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink-600">Abone los gastos mediante el enlace de pago. Puede consultar el estado de su solicitud en su expediente.</p>
               <a href={paymentLink} target="_blank" rel="noreferrer" className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-canal-800 px-4 py-3 text-center text-sm font-bold text-white shadow-sm transition hover:bg-canal-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canal-700 focus-visible:ring-offset-2">
-                Pagar gastos de visita
+                Pagar gastos de reserva
               </a>
             </section>
           )}
@@ -79,7 +81,7 @@ export default async function ViewingConfirmationPage({
         )}
 
         <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          <Link href={`/appartements/${property.slug}/visite/recu?ref=${encodeURIComponent(viewing.reference)}`} className="min-w-0">
+          <Link href={`/appartements/${property.slug}/reserva/recu?ref=${encodeURIComponent(viewing.reference)}`} className="min-w-0">
             <Button variant="outline" className="w-full whitespace-normal text-center leading-tight">
               <Download className="h-4 w-4" />
               Descargar justificante en PDF

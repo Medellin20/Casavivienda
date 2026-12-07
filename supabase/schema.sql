@@ -200,6 +200,7 @@ create table viewing_requests (
 
   requested_date date not null,
   requested_time_slot text not null,  -- ex: '14:00 - 14:30'
+  contract_data jsonb,
 
   status viewing_status not null default 'pending',
   fee_amount numeric(10, 2) not null default 0,

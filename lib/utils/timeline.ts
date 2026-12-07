@@ -34,7 +34,7 @@ export function getReservationTimelineSteps(status: ReservationStatus): Timeline
 
 export function getViewingTimelineSteps(status: ViewingStatus): TimelineStep[] {
   const order: ViewingStatus[] = ['pending', 'confirmed', 'completed'];
-  const labels = ['Solicitud enviada', 'Visita confirmada', 'Visita realizada'];
+  const labels = ['Solicitud enviada', 'Reserva confirmada', 'Visita realizada'];
 
   if (status === 'cancelled') {
     return labels.map((label, i) => ({ label, state: i === 0 ? 'failed' : 'upcoming' }));

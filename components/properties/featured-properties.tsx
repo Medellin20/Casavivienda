@@ -150,11 +150,11 @@ export function FeaturedProperties({
                         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </Link>
                       <Link
-                        href={`/appartements/${property.slug}/visite`}
+                        href={`/appartements/${property.slug}/reserva`}
                         className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-canal-200 bg-canal-50 px-3 py-2 text-center text-sm font-semibold text-canal-800 transition-colors hover:bg-canal-100"
                       >
                         <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        Solicitar una visita
+                        Solicitar una reserva
                       </Link>
                     </div>
                   </div>

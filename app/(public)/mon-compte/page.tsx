@@ -39,7 +39,7 @@ export default async function MonComptePage({ searchParams }: { searchParams: { 
       <section className="mb-12">
         <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-ink-900">
           <ShieldCheck className="h-5 w-5 text-canal-600" />
-          Mis reservas
+          Mis solicitudes de alquiler
         </h2>
 
         {dossier.reservations.length === 0 ? (
@@ -104,14 +104,14 @@ export default async function MonComptePage({ searchParams }: { searchParams: { 
       <section>
         <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-ink-900">
           <CalendarClock className="h-5 w-5 text-canal-600" />
-          Mis solicitudes de visita
+          Mis reservas
         </h2>
 
         {dossier.viewings.length === 0 ? (
-          <EmptyState title="Ninguna solicitud de visita" description="Elige un horario desde la ficha de una vivienda." />
+          <EmptyState title="Ninguna solicitud de reserva" description="Elige un horario desde la ficha de una vivienda." />
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {dossier.viewings.map((viewing: any) => (
+            {dossier.viewings.map((viewing) => (
               <div key={viewing.id} className="rounded-2xl border border-ink-100 bg-white p-5 shadow-soft">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -151,7 +151,7 @@ function EmailLookupScreen({ notFoundEmail }: { notFoundEmail?: string }) {
         </div>
         <h1 className="mt-4 text-center text-xl font-extrabold text-ink-900">Acceder a mi expediente</h1>
         <p className="mt-1.5 text-center text-sm text-ink-500">
-          Introduzca la dirección de correo electrónico utilizada en su solicitud de visita o reserva.
+          Introduzca la dirección de correo electrónico utilizada en su solicitud de reserva o alquiler.
         </p>
 
         {notFoundEmail && (

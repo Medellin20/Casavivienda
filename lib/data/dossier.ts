@@ -14,7 +14,7 @@ export async function getViewingByReference(reference: string) {
   const supabase = createAdminClient();
   const { data, error } = await supabase
     .from('viewing_requests')
-    .select('*, properties(title, slug, city, address, postal_code, viewing_fee), clients(first_name, last_name, email, phone)')
+    .select('reference, requested_date, requested_time_slot, status, fee_amount, created_at, paid_at, properties(title, slug, city, address, postal_code), clients(first_name, last_name, email, phone)')
     .eq('reference', reference)
     .maybeSingle();
 
@@ -48,7 +48,7 @@ export async function getClientDossierByEmail(email: string) {
   const [{ data: viewings }, { data: reservations }] = await Promise.all([
     supabase
       .from('viewing_requests')
-      .select('*, properties(title, slug, city)')
+      .select('id, reference, requested_date, requested_time_slot, status, properties(title, slug, city)')
       .eq('client_id', client.id)
       .order('created_at', { ascending: false }),
     supabase

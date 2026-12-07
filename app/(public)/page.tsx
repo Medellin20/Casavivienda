@@ -14,7 +14,7 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   title: 'Casavivienda — Alquiler de apartamentos en España',
   description:
-    'Encuentra tu próximo alojamiento en España. Casavivienda facilita la búsqueda, visita y reserva de apartamentos en Madrid, Barcelona, Valencia y otros lugares.',
+    'Encuentra tu próximo alojamiento en España. Casavivienda facilita la búsqueda y reserva de apartamentos en Madrid, Barcelona, Valencia y otros lugares.',
 };
 
 const STEPS = [
@@ -25,12 +25,12 @@ const STEPS = [
   },
   {
     icon: CalendarCheck,
-    title: 'Reserva una visita',
-    description: 'Elija una fecha y un plazo y envíe su solicitud a la Agencia de forma gratuita.',
+    title: 'Solicita una reserva',
+    description: 'Elige un horario para la visita y completa tus datos para el contrato.',
   },
   {
     icon: ShieldCheck,
-    title: 'Envíe su reserva',
+    title: 'Completa tu expediente',
     description: 'Envía tu solicitud de alquiler y nuestro equipo revisará tu expediente.',
   },
   {
@@ -143,7 +143,7 @@ export default async function HomePage() {
                 ¿Listo para descubrir su próximo destino?
               </h2>
               <p className="mx-auto mt-3 max-w-xl text-sand-200">
-                Recorre nuestros anuncios verificados y reserva una visita en cuestión de minutos.
+                Recorre nuestros anuncios verificados y solicita una reserva en cuestión de minutos.
               </p>
               <Link href="/appartements" className="mt-7 inline-block">
                 <Button size="lg">

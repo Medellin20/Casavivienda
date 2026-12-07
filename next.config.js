@@ -1,5 +1,12 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  async redirects() {
+    return [{
+      source: '/appartements/:slug/visite/:path*',
+      destination: '/appartements/:slug/reserva/:path*',
+      permanent: true,
+    }];
+  },
   images: {
     remotePatterns: [],
   },

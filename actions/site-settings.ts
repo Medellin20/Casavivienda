@@ -36,7 +36,7 @@ export async function updateSiteSettings(input: SiteSettingsInput): Promise<Acti
   revalidatePath('/admin/parametres');
   revalidatePath('/contact');
   revalidatePath('/appartements/[slug]/reserver/confirmation', 'page');
-  revalidatePath('/appartements/[slug]/visite/confirmation', 'page');
-  revalidatePath('/appartements/[slug]/visite', 'page');
+  revalidatePath('/appartements/[slug]/reserva/confirmation', 'page');
+  revalidatePath('/appartements/[slug]/reserva', 'page');
   return { success: true, message: 'Se han registrado los parámetros del sitio.' };
 }

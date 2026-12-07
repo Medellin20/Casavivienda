@@ -12,7 +12,7 @@ import { formatDate, formatDateTime } from '@/lib/utils/format';
 import { RESERVATION_STATUS_LABELS } from '@/lib/utils/constants';
 import type { ReservationStatus } from '@/types/database';
 
-export const metadata: Metadata = { title: 'Reservas' };
+export const metadata: Metadata = { title: 'Solicitudes de alquiler' };
 export const dynamic = 'force-dynamic';
 
 const STATUS_OPTIONS = Object.entries(RESERVATION_STATUS_LABELS).map(([value, label]) => ({
@@ -32,7 +32,7 @@ export default async function AdminReservationsPage({ searchParams }: { searchPa
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold text-ink-900">Reservas</h1>
+          <h1 className="text-2xl font-extrabold text-ink-900">Solicitudes de alquiler</h1>
           <p className="mt-1 text-sm text-ink-500">
             {reservations.length} reservas{searchParams.scope === 'pending' ? ' pendientes' : ''}.
           </p>

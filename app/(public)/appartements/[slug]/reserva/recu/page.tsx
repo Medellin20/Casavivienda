@@ -11,7 +11,7 @@ import { getBankSettings, isDemoBankSettings } from '@/lib/data/bank';
 import { PrintPdfButton } from '@/components/shared/print-pdf-button';
 import { formatDate, formatPrice } from '@/lib/utils/format';
 
-export const metadata: Metadata = { title: 'Justificativo de pago de la visita' };
+export const metadata: Metadata = { title: 'Justificante de pago de la reserva' };
 
 export default async function ViewingReceiptPage({
   params,
@@ -38,7 +38,7 @@ export default async function ViewingReceiptPage({
   return (
     <main className="receipt-page container-app py-8 sm:py-12">
       <div className="receipt-actions no-print mx-auto mb-5 flex max-w-4xl flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <Link href={`/appartements/${params.slug}/visite/confirmation?ref=${encodeURIComponent(viewing.reference)}`} className="inline-flex items-center gap-2 text-sm font-semibold text-ink-600 hover:text-ink-900">
+        <Link href={`/appartements/${params.slug}/reserva/confirmation?ref=${encodeURIComponent(viewing.reference)}`} className="inline-flex items-center gap-2 text-sm font-semibold text-ink-600 hover:text-ink-900">
           <ArrowLeft className="h-4 w-4" /> Volver a la confirmación
         </Link>
         <PrintPdfButton />
@@ -60,7 +60,7 @@ export default async function ViewingReceiptPage({
         <div className="border-b border-canal-800 py-6 text-center sm:py-7">
           <h1 className="text-3xl font-black tracking-wide text-canal-900 sm:text-4xl">JUSTIFICANTE DE PAGO</h1>
           <p className="mt-2 text-sm font-semibold uppercase tracking-[0.22em] text-canal-800">Detalles de la solicitud y del pago</p>
-          <p className="mx-auto mt-3 max-w-xl rounded-md bg-sky-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-canal-900 sm:text-sm">Gastos de visita · Pago {paymentConfirmed ? 'confirmado' : 'pendiente'}</p>
+          <p className="mx-auto mt-3 max-w-xl rounded-md bg-sky-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-canal-900 sm:text-sm">Gastos de reserva · Pago {paymentConfirmed ? 'confirmado' : 'pendiente'}</p>
         </div>
 
         <section className="receipt-grid mt-5 grid max-w-xl grid-cols-1 gap-0 overflow-hidden border border-canal-100">
@@ -83,7 +83,7 @@ export default async function ViewingReceiptPage({
         </ReceiptSection>
 
         <ReceiptSection title="DATOS DEL PAGO">
-          <ReceiptRow label="Descripción" value={`Gastos de visita · ${viewing.reference}`} />
+          <ReceiptRow label="Descripción" value={`Gastos de reserva · ${viewing.reference}`} />
           <ReceiptRow label="Importe" value={formatPrice(viewing.fee_amount)} strong />
           <ReceiptRow label="Forma de pago" value="Transferencia bancaria o pago en línea" />
           <ReceiptRow label="Beneficiario" value={bank?.beneficiary_name || 'Pendiente de configurar'} />
@@ -94,9 +94,9 @@ export default async function ViewingReceiptPage({
 
         <p className="mt-5 border-l-4 border-canal-700 bg-canal-50 p-4 text-sm leading-6 text-ink-700">
           {paymentConfirmed
-            ? 'Este documento confirma el registro de su solicitud de visita y el pago asociado a su expediente.'
-            : 'Este documento confirma el registro de su solicitud de visita. El pago está pendiente de validación. Conserve este documento e indique su referencia si realiza una transferencia.'}
-          {' '}Los gastos de visita son reembolsables.
+            ? 'Este documento confirma el registro de su solicitud de reserva y el pago asociado a su expediente.'
+            : 'Este documento confirma el registro de su solicitud de reserva. El pago está pendiente de validación. Conserve este documento e indique su referencia si realiza una transferencia.'}
+          {' '}Los gastos de reserva son reembolsables.
           {bankIsDemo && <span className="mt-2 block font-semibold text-red-700">Los datos bancarios están a la espera de la configuración. Compruebe la información de pago del equipo antes de cualquier transferencia.</span>}
           {bank?.payment_instructions && <span className="mt-2 block">{spanishLabel(bank.payment_instructions)}</span>}
         </p>
