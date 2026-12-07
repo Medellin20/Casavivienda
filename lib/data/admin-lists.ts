@@ -1,8 +1,9 @@
 import 'server-only';
+import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { GuaranteeStatus, RefundStatus, ReservationStatus, ViewingStatus } from '@/types/database';
 
-export async function getAllViewingsAdmin(params: { status?: string; date?: string } = {}) {
+export async function getAllViewingsAdmin(params: { status?: string; date?: string; request?: string } = {}) {
   try {
     const supabase = createAdminClient();
     let query = supabase
@@ -10,6 +11,7 @@ export async function getAllViewingsAdmin(params: { status?: string; date?: stri
       .select('*, properties(title, slug, city), clients(first_name, last_name, email, phone)')
       .order('created_at', { ascending: false });
 
+    if (params.request && z.string().uuid().safeParse(params.request).success) query = query.eq('id', params.request);
     const status = params.status as ViewingStatus;
     if (params.status && ['pending', 'payment_pending', 'paid', 'confirmed', 'cancelled', 'completed'].includes(status)) {
       query = query.eq('status', status);
@@ -32,7 +34,7 @@ export async function getAllViewingsAdmin(params: { status?: string; date?: stri
   }
 }
 
-export async function getAllReservationsAdmin(params: { status?: string; scope?: string } = {}) {
+export async function getAllReservationsAdmin(params: { status?: string; scope?: string; request?: string } = {}) {
   try {
     const supabase = createAdminClient();
     let query = supabase
@@ -40,6 +42,7 @@ export async function getAllReservationsAdmin(params: { status?: string; scope?:
       .select('*, properties(title, slug, city), clients(first_name, last_name, email, phone)')
       .order('created_at', { ascending: false });
 
+    if (params.request && z.string().uuid().safeParse(params.request).success) query = query.eq('id', params.request);
     const status = params.status as ReservationStatus;
     if (params.status && ['submitted', 'under_review', 'accepted', 'rejected', 'awaiting_guarantee', 'guarantee_paid', 'confirmed', 'cancelled'].includes(status)) {
       query = query.eq('status', status);

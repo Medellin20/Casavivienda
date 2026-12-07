@@ -19,10 +19,11 @@ const STATUS_OPTIONS = Object.entries(VIEWING_STATUS_LABELS).map(([value, label]
   label,
 }));
 
-export default async function AdminViewingsPage({ searchParams }: { searchParams: { status?: string; date?: string } }) {
+export default async function AdminViewingsPage({ searchParams }: { searchParams: { status?: string; date?: string; request?: string } }) {
   const today = new Date().toISOString().slice(0, 10);
   const { viewings, error } = await getAllViewingsAdmin({
     status: searchParams.status,
+    request: searchParams.request,
     date: searchParams.date === 'today' ? today : undefined,
   });
 
@@ -47,7 +48,7 @@ export default async function AdminViewingsPage({ searchParams }: { searchParams
           </AutoSubmitSelect>
           {searchParams.date === 'today' && <input type="hidden" name="date" value="today" />}
         </form>
-        {(searchParams.status || searchParams.date === 'today') && (
+        {(searchParams.request || searchParams.status || searchParams.date === 'today') && (
           <Link href="/admin/visites" className="text-sm font-medium text-canal-700 hover:text-canal-900">
             Reiniciar filtros
           </Link>

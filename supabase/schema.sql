@@ -2,6 +2,7 @@
 -- Casavivienda — SCHÉMA DE BASE DE DONNÉES
 -- À exécuter dans Supabase SQL Editor (Project > SQL Editor > New query)
 -- Ordre d'exécution : schema.sql -> rls_policies.sql -> seed.sql
+-- Puis exécuter migrations/202612070002_reservation_notifications.sql.
 -- =============================================================================
 
 create extension if not exists "uuid-ossp";

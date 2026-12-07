@@ -144,6 +144,7 @@ export type ViewingContractData = {
 };
 
 export interface ViewingRequest {
+  submission_key: string | null;
   id: string;
   reference: string;
   property_id: string;
@@ -162,6 +163,9 @@ export interface ViewingRequest {
 }
 
 export interface Reservation {
+  submission_key: string | null;
+  contact_data: Pick<ViewingContractData, 'firstName' | 'lastName' | 'email' | 'phone'> | null;
+  fee_amount: number | null;
   id: string;
   reference: string;
   property_id: string;
@@ -285,6 +289,29 @@ export interface SiteSettings {
   updated_at: string;
 }
 
+export interface ReservationNotification {
+  id: string;
+  request_id: string;
+  reference: string;
+  notification_type: 'viewing' | 'reservation_payment';
+  status: 'pending' | 'sending' | 'sent' | 'failed';
+  attempts: number;
+  max_attempts: number;
+  next_attempt_at: string | null;
+  lease_until: string | null;
+  last_error: string | null;
+  created_at: string;
+  sent_at: string | null;
+}
+
+export interface ReservationNotificationAttempt {
+  notification_id: string;
+  attempt: number;
+  started_at: string;
+  finished_at: string | null;
+  error_code: string | null;
+}
+
 type Table<Row extends object, Relations extends Relationship[] = []> = {
   Row: { [Column in keyof Row]: Row[Column] };
   Insert: Partial<{ [Column in keyof Row]: Row[Column] }>;
@@ -343,6 +370,8 @@ export interface Database {
           Relationship<'client_id', 'clients', 'id'>,
         ]
       >;
+      reservation_notifications: Table<ReservationNotification>;
+      reservation_notification_attempts: Table<ReservationNotificationAttempt>;
       guarantee_payments: Table<
         GuaranteePayment,
         [
@@ -367,6 +396,18 @@ export interface Database {
     };
     Views: {};
     Functions: {
+      claim_reservation_notification: {
+        Args: Record<string, never>;
+        Returns: ReservationNotification[];
+      };
+      finish_reservation_notification: {
+        Args: { job_id: string; attempt_number: number; accepted: boolean; failure_code: string | null };
+        Returns: boolean;
+      };
+      reserve_admin_mail_test: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
       save_property_listing: {
         Args: {
           listing_id: string;

@@ -76,8 +76,9 @@ Dans le **SQL Editor du nouveau projet**, exécutez dans l’ordre :
 1. `supabase/schema.sql` — tables, enums, triggers, buckets Storage
 2. `supabase/rls_policies.sql` — politiques Row Level Security
 3. `supabase/seed.sql` — catalogue d’équipements uniquement, sans appartement ni photo standard
+4. [Migration des alertes de réservation](supabase/migrations/202612070002_reservation_notifications.sql) — file, historique des tentatives et diagnostic
 
-Ces scripts initialisent un catalogue vide, sans photos, clients, dossiers, messages ni historique importés. Les équipements et deux lignes de configuration sont initialisés. Les scripts du dossier `supabase/migrations/` sont destinés aux anciennes installations, car le schéma de référence intègre déjà leurs changements.
+Ces scripts initialisent un catalogue vide, sans photos, clients, dossiers, messages ni historique importés. Les équipements et deux lignes de configuration sont initialisés. Les migrations historiques déjà intégrées dans le schéma de référence sont destinées aux anciennes installations. La migration des alertes, indiquée à l’étape 4, doit aussi être appliquée aux nouvelles bases.
 
 Sur une base existante, déployez d’abord la version qui sélectionne explicitement les réglages publics, puis exécutez [la migration de confidentialité du téléphone](supabase/migrations/20261202_hide_agency_phone.sql). Pour une nouvelle base, les permissions sont déjà incluses dans `rls_policies.sql`.
 
@@ -255,6 +256,16 @@ runtime Netlify. Dans Netlify :
 Ne copiez jamais `.env.local` dans Git et n'exposez jamais
 `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PASSWORD` ou `ADMIN_SESSION_SECRET` avec un
 préfixe `NEXT_PUBLIC_`.
+
+### Alertes Gmail des réservations
+
+Appliquez [la migration des alertes](supabase/migrations/202612070002_reservation_notifications.sql) avant la mise en ligne du code. Sur une installation antérieure à décembre 2026, vérifiez d’abord la présence du registre `request_submissions` et de la colonne `viewing_requests.contract_data`, créés par les migrations précédentes. La migration des alertes conserve les dossiers existants sans renvoyer leurs anciens emails.
+
+Sur Netlify, configurez `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `ALERT_EMAIL`, `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `NEXT_PUBLIC_SITE_URL` pour le contexte Production. Les fonctions doivent avoir accès à ces variables à l’exécution. Utilisez l’URL publique du site pour que les liens d’administration soient joignables depuis les emails. Les secrets Gmail et Supabase restent exclusivement côté serveur.
+
+La fonction planifiée `reservation-notifications` prend jusqu’à trois alertes par minute. Elle effectue jusqu’à cinq tentatives par cycle, avec des délais de 1, 5, 15 et 60 minutes après un échec. Une tentative interrompue est clôturée après expiration de son verrou avant d’être replanifiée. Le statut **Aceptada por Gmail** correspond à l’acceptation SMTP. Une interruption entre l’acceptation et l’écriture de son résultat peut provoquer un renvoi. Le même identifiant de message est repris lors des nouvelles tentatives. Une acceptation partielle apparaît avec le code `partial_rejection` et ne provoque pas de renvoi global.
+
+Dans **Admin → Notificaciones**, vérifiez les indicateurs de configuration, envoyez un courrier de test et contrôlez sa réception. La page affiche les tentatives, leurs horodatages et les codes techniques. Le bouton **Volver a poner en cola** ouvre un nouveau cycle pour une alerte dont les tentatives sont épuisées. Après publication, vérifiez que Netlify affiche la fonction comme planifiée et contrôlez une réservation réelle ou de test autorisée. Les déploiements d’aperçu ne déclenchent pas automatiquement cette planification.
 
 ### Vercel
 

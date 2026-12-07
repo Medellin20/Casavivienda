@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   CalendarCheck,
+  Mail,
   Building2,
   PlusCircle,
   Users,
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
   { href: '/admin/remboursements', label: 'Reembolsos', icon: RefreshCcw },
   { href: '/admin/clients', label: 'Clientes', icon: Users },
   { href: '/admin/configuration-bancaire', label: 'Datos bancarios', icon: Landmark },
+  { href: '/admin/notificaciones', label: 'Notificaciones', icon: Mail },
   { href: '/admin/parametres', label: 'Parámetros', icon: Settings },
 ];
 

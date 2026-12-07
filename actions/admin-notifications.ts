@@ -1,0 +1,67 @@
+'use server';
+
+import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
+import { isValidAdminSessionToken } from '@/lib/auth/admin-session';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getGmailDiagnostics, sendAdminAlert } from '@/lib/notifications/email';
+import { ADMIN_SESSION_COOKIE } from '@/lib/utils/constants';
+import type { ActionResult } from '@/types';
+
+async function hasAdminSession() {
+  try {
+    return await isValidAdminSessionToken(cookies().get(ADMIN_SESSION_COOKIE)?.value);
+  } catch {
+    return false;
+  }
+}
+
+export async function sendAdminMailTest(): Promise<ActionResult> {
+  if (!(await hasAdminSession())) return { success: false, message: 'Inicie sesión como administrador.' };
+
+  try {
+    const db = createAdminClient();
+    const { data, error } = await db.rpc('reserve_admin_mail_test');
+    if (error) return { success: false, message: 'No se pudo comprobar el límite de envíos.' };
+    if (!data) return { success: false, message: 'Espere cinco minutos entre correos de prueba.' };
+
+    const config = getGmailDiagnostics();
+    if (!Object.values(config).every(Boolean)) {
+      return { success: false, message: 'Revise la configuración de Gmail y los destinatarios.' };
+    }
+
+    const result = await sendAdminAlert('Correo de prueba — Casavivienda', {
+      Origen: 'Diagnóstico de notificaciones de Casavivienda',
+      Fecha: new Intl.DateTimeFormat('es-ES', {
+        dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Madrid',
+      }).format(new Date()),
+    });
+    if (!result.sent) return { success: false, message: `Gmail no aceptó el envío. Código ${result.reason}.` };
+    if (result.warning) return { success: false, message: 'Gmail solo aceptó el correo para parte de los destinatarios.' };
+    return { success: true, message: 'Gmail aceptó el correo de prueba. Compruebe la bandeja de entrada y el correo no deseado.' };
+  } catch {
+    return { success: false, message: 'No se pudo completar el diagnóstico.' };
+  }
+}
+
+export async function retryReservationNotification(id: string): Promise<ActionResult> {
+  if (!(await hasAdminSession())) return { success: false, message: 'Inicie sesión como administrador.' };
+  if (!z.string().uuid().safeParse(id).success) return { success: false, message: 'Identificador no válido.' };
+  try {
+    const db = createAdminClient();
+    const { data: job, error } = await db.from('reservation_notifications').select('attempts')
+      .eq('id', id).eq('status', 'failed').is('next_attempt_at', null).maybeSingle();
+    if (error || !job) return { success: false, message: 'La notificación ya no admite un reintento manual.' };
+
+    const result = await db.from('reservation_notifications')
+      .update({ status: 'pending', max_attempts: job.attempts + 5, next_attempt_at: new Date().toISOString() })
+      .eq('id', id).eq('status', 'failed').eq('attempts', job.attempts).is('next_attempt_at', null)
+      .select('id').maybeSingle();
+    if (result.error || !result.data) return { success: false, message: 'No se pudo poner la notificación en cola.' };
+    revalidatePath('/admin/notificaciones');
+    return { success: true, message: 'Notificación puesta en cola.' };
+  } catch {
+    return { success: false, message: 'No se pudo poner la notificación en cola.' };
+  }
+}

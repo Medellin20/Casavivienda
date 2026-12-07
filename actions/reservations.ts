@@ -1,103 +1,62 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
+import { revalidatePath } from 'next/cache';
+import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
-import {
-  reservationSchema,
-  type ReservationInput,
-} from '@/lib/validations/reservation';
-import { sendAdminAlert } from '@/lib/notifications/email';
-import { getPropertyEmailDetails } from '@/lib/notifications/property-details';
-import { getSiteSettings } from '@/lib/data/site-settings';
+import { upsertClient } from '@/lib/data/clients';
+import { saveRequestSubmission } from '@/lib/data/request-submissions';
+import { reservationSchema, type ReservationInput } from '@/lib/validations/reservation';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
-import { formatPrice } from '@/lib/utils/format';
+import { generateReference } from '@/lib/utils/reference';
 import type { ActionResult } from '@/types';
 
-/**
- * Transmet le formulaire de réservation à l'agence.
- * Cette action n'enregistre ni client ni réservation : son seul effet est
- * l'envoi de l'e-mail à l'adresse définie dans ALERT_EMAIL.
- */
 export async function createReservation(
-  input: ReservationInput
-): Promise<ActionResult> {
+  input: ReservationInput,
+  submissionKey: string = randomUUID(),
+): Promise<ActionResult<{ reference: string }>> {
   const parsed = reservationSchema.safeParse(input);
-
   if (!parsed.success) {
-    return {
-      success: false,
-      message: 'Por favor, corrija los campos indicados.',
-      fieldErrors: parsed.error.flatten().fieldErrors,
-    };
+    return { success: false, message: 'Por favor, corrija los campos indicados.', fieldErrors: parsed.error.flatten().fieldErrors };
+  }
+  if (!z.string().uuid().safeParse(submissionKey).success) {
+    return { success: false, message: 'Vuelva a abrir el formulario e inténtelo de nuevo.' };
   }
 
-  const supabase = createAdminClient();
-  const { data: property, error: propertyError } = await supabase
-    .from('properties')
-    .select('*')
-    .eq('id', parsed.data.propertyId)
-    .maybeSingle();
+  const data = parsed.data;
+  try {
+    const supabase = createAdminClient();
+    const { data: property, error } = await supabase.from('properties').select('*').eq('id', data.propertyId).maybeSingle();
+    if (error) throw new Error(error.code);
+    if (!property?.is_published) return { success: false, message: 'Esta vivienda ya no está disponible.' };
 
-  if (propertyError || !property || !property.is_published) {
-    console.error('RESERVATION PAYMENT PROPERTY ERROR:', propertyError);
-    return {
-      success: false,
-      message: 'Esta vivienda ya no está disponible.',
-    };
+    const fee = getMonthlyReservationFee(property);
+    if (fee === null) return { success: false, message: 'No hay gastos de reserva disponibles para esta vivienda.' };
+
+    const client = await upsertClient(data);
+    const reference = await saveRequestSubmission('reservations', {
+      submission_key: submissionKey,
+      reference: generateReference('REN'),
+      property_id: property.id,
+      client_id: client.id,
+      contact_data: { firstName: data.firstName, lastName: data.lastName, email: data.email, phone: data.phone },
+      desired_move_in_date: data.desiredMoveInDate,
+      duration_months: data.durationMonths,
+      occupants_count: data.occupantsCount,
+      has_pets: data.hasPets,
+      monthly_income: data.monthlyIncome,
+      employment_contract: data.employmentContract,
+      origin_city: data.originCity,
+      message: data.message || null,
+      fee_amount: fee,
+      status: 'submitted',
+    });
+
+    revalidatePath('/admin/reservations');
+    revalidatePath('/admin');
+    return { success: true, message: 'Su solicitud se ha registrado.', data: { reference } };
+  } catch {
+    console.error('RESERVATION SUBMISSION FAILED');
+    return { success: false, message: 'No se pudo guardar su solicitud. Inténtelo de nuevo.' };
   }
-
-  const fee = getMonthlyReservationFee(property);
-  if (fee === null) return { success: false, message: 'No hay gastos de reserva disponibles para esta vivienda.' };
-
-  const [amenityLabels, siteSettings] = await Promise.all([
-    getAmenityLabels(property.id),
-    getSiteSettings(),
-  ]);
-
-  const emailResult = await sendAdminAlert(
-    `Nueva solicitud de reserva — ${property.title}`,
-    {
-      ...getPropertyEmailDetails(
-        property,
-        amenityLabels
-      ),
-      'Importe de reserva (dos tercios del alquiler mensual)': formatPrice(fee),
-      'Enlace de pago': siteSettings.payment_link,
-      Cliente: `${parsed.data.firstName} ${parsed.data.lastName}`,
-      'Correo electrónico': parsed.data.email,
-      Teléfono: parsed.data.phone,
-      'Fecha deseada': parsed.data.desiredMoveInDate,
-      Duración: `${parsed.data.durationMonths} meses`,
-      Ocupantes: parsed.data.occupantsCount,
-      'Animales de compañía': parsed.data.hasPets ? 'Sí' : 'No',
-      'Contrato de trabajo': parsed.data.employmentContract,
-      'Ingresos mensuales': `${parsed.data.monthlyIncome} €`,
-      'Ciudad de origen': parsed.data.originCity,
-      Mensaje: parsed.data.message || undefined,
-    }
-  );
-
-  if (!emailResult.sent) {
-    console.error('RESERVATION PAYMENT EMAIL FAILED:', emailResult.reason);
-    return {
-      success: false,
-      message: 'No se puede enviar el correo electrónico. Inténtelo de nuevo.',
-    };
-  }
-
-  return {
-    success: true,
-    message: 'Recibirá una notificación por correo electrónico.',
-  };
-}
-
-async function getAmenityLabels(propertyId: string): Promise<string[]> {
-  const supabase = createAdminClient();
-  const { data } = await supabase
-    .from('property_amenities')
-    .select('amenities(label_fr)')
-    .eq('property_id', propertyId);
-
-  return (data ?? [])
-    .map((item) => item.amenities?.label_fr)
-    .filter((label): label is string => Boolean(label));
 }

@@ -57,6 +57,11 @@ export async function upsertClient(input: ClientInput): Promise<Client> {
     .select('*')
     .single();
 
+  if (error?.code === '23505') {
+    // Another submission may have inserted the same normalized email concurrently.
+    const concurrent = await supabase.from('clients').select('*').eq('email', email).maybeSingle();
+    if (concurrent.data) return concurrent.data;
+  }
   if (error) throw new Error(error.message);
   return created as Client;
 }

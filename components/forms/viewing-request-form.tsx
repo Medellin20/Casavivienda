@@ -47,6 +47,7 @@ export function ViewingRequestForm({
   const [step, setStep] = React.useState(0);
   const [isSending, setIsSending] = React.useState(false);
   const submitting = React.useRef(false);
+  const submissionKey = React.useRef<string>();
   const minDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
   const {
     register,
@@ -72,7 +73,7 @@ export function ViewingRequestForm({
     submitting.current = true;
     setIsSending(true);
     try {
-      const result = await createViewingRequest(data);
+      const result = await createViewingRequest(data, submissionKey.current ??= crypto.randomUUID());
       if (result && !result.success) {
         toast.error(result.message || 'No se pudo enviar la solicitud.');
       }

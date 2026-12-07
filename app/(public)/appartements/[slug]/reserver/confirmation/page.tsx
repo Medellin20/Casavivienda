@@ -1,6 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getReservationByReference } from '@/lib/data/dossier';
 import { getPropertyBySlug } from '@/lib/data/properties';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import { CheckCircle2, Home } from 'lucide-react';
@@ -11,16 +12,26 @@ import { BankTransferInstructions } from '@/components/shared/bank-transfer-inst
 
 export const metadata = { title: 'Solicitud de reserva enviada' };
 
-export default async function ReservationConfirmationPage({ params }: { params: { slug: string } }) {
-  const property = await getPropertyBySlug(params.slug);
-  const reservationFee = property ? getMonthlyReservationFee(property) : null;
+export default async function ReservationConfirmationPage({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams: { ref?: string };
+}) {
+  const reference = searchParams.ref;
+  const reservation = reference ? await getReservationByReference(reference) : null;
+  if (reference && reservation?.properties?.slug !== params.slug) notFound();
+  const property = reservation?.fee_amount == null ? await getPropertyBySlug(params.slug) : null;
+  const reservationFee = reservation?.fee_amount ?? (property ? getMonthlyReservationFee(property) : null);
   if (reservationFee === null) notFound();
 
-  const {
-    payment_link: paymentLink,
-    show_payment_link: showPaymentLink,
-  } = await getSiteSettings();
-  const bankSettings = await getBankSettings();
+  const [siteSettings, bankSettings] = await Promise.all([
+    getSiteSettings().catch(() => null),
+    getBankSettings(),
+  ]);
+  const paymentLink = siteSettings?.payment_link;
+  const showPaymentLink = siteSettings?.show_payment_link && paymentLink;
   const showBankDetails = Boolean(bankSettings?.show_on_confirmations && bankSettings);
 
   return (
@@ -47,7 +58,7 @@ export default async function ReservationConfirmationPage({ params }: { params: 
           )}
           {showBankDetails && bankSettings && (
             <div className="h-fit">
-              <BankTransferInstructions bankSettings={bankSettings} amount={reservationFee} />
+              <BankTransferInstructions bankSettings={bankSettings} amount={reservationFee} reference={reservation?.reference} />
             </div>
           )}
         </div>

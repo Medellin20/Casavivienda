@@ -32,6 +32,8 @@ export function ReservationForm({
   confirmationUrl: string;
 }) {
   const router = useRouter();
+  const submissionKey = React.useRef<string>();
+  const submitting = React.useRef(false);
   const [step, setStep] = React.useState(0);
   const [isPending, startTransition] = React.useTransition();
 
@@ -71,12 +73,20 @@ export function ReservationForm({
   }
 
   function onSubmit(data: ReservationInput) {
+    if (submitting.current) return;
+    submitting.current = true;
     startTransition(async () => {
-      const result = await createReservation(data);
-      if (result && !result.success) {
-        toast.error(result.message);
-      } else if (result?.success) {
-        router.replace(confirmationUrl);
+      try {
+        const result = await createReservation(data, submissionKey.current ??= crypto.randomUUID());
+        if (result.success && result.data) {
+          router.replace(`${confirmationUrl}?ref=${encodeURIComponent(result.data.reference)}`);
+        } else {
+          toast.error(result.message);
+        }
+      } catch {
+        toast.error('No se pudo enviar la solicitud. Inténtelo de nuevo.');
+      } finally {
+        submitting.current = false;
       }
     });
   }

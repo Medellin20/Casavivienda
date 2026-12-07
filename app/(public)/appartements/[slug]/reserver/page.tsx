@@ -7,15 +7,11 @@ import { getPropertyBySlug } from '@/lib/data/properties';
 import { ReservationForm } from '@/components/forms/reservation-form';
 import { formatPrice } from '@/lib/utils/format';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
-import { getSiteSettings } from '@/lib/data/site-settings';
 
 export const metadata: Metadata = { title: 'Reservar esta vivienda' };
 
 export default async function ReservationPage({ params }: { params: { slug: string } }) {
-  const [property] = await Promise.all([
-    getPropertyBySlug(params.slug),
-    getSiteSettings(),
-  ]);
+  const property = await getPropertyBySlug(params.slug);
   if (!property) notFound();
 
   const fee = getMonthlyReservationFee(property);
