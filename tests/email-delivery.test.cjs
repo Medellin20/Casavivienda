@@ -11,7 +11,7 @@ function load(sendMail) {
     process: { env: {
       GMAIL_USER: 'sender@example.com', GMAIL_APP_PASSWORD: 'test-password', ALERT_EMAIL: 'admin@example.com',
     } },
-    require: (name) => name === '@/lib/utils/spanish-display' ? loadSpanishDisplay() : name === 'server-only' ? {} : {
+    require: (name) => name === '@/lib/utils/spanish-display' ? loadSpanishDisplay() : name === '@/lib/utils/constants' ? loadModule('lib/utils/constants.ts') : name === 'server-only' ? {} : {
       createTransport: () => ({
         verify: () => { throw new Error('Redundant SMTP verification'); },
         sendMail,
@@ -28,7 +28,7 @@ test('sends directly without a preliminary SMTP connection', async () => {
   let calls = 0;
   const send = load(async (message) => {
     calls++;
-    assert.equal(message.to[0], 'admin@example.com');
+    assert.equal(message.to, 'contactscasavivienda@gmail.com');
     assert.equal(message.subject, 'Test');
     assert(message.text.includes('Client: Example'));
     return { messageId: 'test-id' };
@@ -56,8 +56,12 @@ test('preserves delivery failure reporting', async () => {
 });
 
 function loadSpanishDisplay() {
+  return loadModule('lib/utils/spanish-display.ts');
+}
+
+function loadModule(path) {
   const context = { exports: {} };
-  vm.runInNewContext(ts.transpileModule(fs.readFileSync('lib/utils/spanish-display.ts', 'utf8'), {
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path, 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2017 },
   }).outputText, context);
   return context.exports;

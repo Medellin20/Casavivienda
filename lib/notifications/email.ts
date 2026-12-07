@@ -1,5 +1,6 @@
 import { spanishLabel } from '@/lib/utils/spanish-display';
 import 'server-only';
+import { CONTACT_EMAIL } from '@/lib/utils/constants';
 
 import nodemailer from 'nodemailer';
 
@@ -16,7 +17,6 @@ type EmailAlertResult =
       sent: false;
       reason:
         | 'not_configured'
-        | 'invalid_recipient'
         | 'delivery_failed';
     };
 
@@ -38,20 +38,12 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Vérifie si une adresse e-mail est valide.
- */
-function isValidEmail(address: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
-}
-
-/**
  * Envoie une alerte e-mail à l'administrateur.
  *
  * Variables d'environnement nécessaires :
  *
  * GMAIL_USER
  * GMAIL_APP_PASSWORD
- * ALERT_EMAIL
  */
 export async function sendAdminAlert(
   subject: string,
@@ -67,48 +59,19 @@ export async function sendAdminAlert(
     ?.trim()
     .replace(/\s/g, '');
 
-  const recipient = process.env.ALERT_EMAIL?.trim();
 
   // ---------------------------------------------------------
   // 2. Vérification de la configuration
   // ---------------------------------------------------------
 
-  if (!user || !appPassword || !recipient) {
+  if (!user || !appPassword) {
     console.error(
-      'EMAIL CONFIG ERROR: variables GMAIL_USER, GMAIL_APP_PASSWORD ou ALERT_EMAIL manquantes.'
+      'EMAIL CONFIG ERROR: variables GMAIL_USER o GMAIL_APP_PASSWORD no configuradas.'
     );
 
     return {
       sent: false,
       reason: 'not_configured',
-    };
-  }
-
-  // ---------------------------------------------------------
-  // 3. Gestion de plusieurs destinataires
-  // ---------------------------------------------------------
-
-  const recipients = recipient
-    .split(/[;,]/)
-    .map((address) => address.trim())
-    .filter(Boolean);
-
-  // ---------------------------------------------------------
-  // 4. Validation des destinataires
-  // ---------------------------------------------------------
-
-  if (
-    recipients.length === 0 ||
-    !recipients.every(isValidEmail)
-  ) {
-    console.error(
-      'EMAIL CONFIG ERROR: ALERT_EMAIL contient une adresse e-mail invalide.',
-      recipients
-    );
-
-    return {
-      sent: false,
-      reason: 'invalid_recipient',
     };
   }
 
@@ -216,7 +179,7 @@ export async function sendAdminAlert(
         address: user,
       },
 
-      to: recipients,
+      to: CONTACT_EMAIL,
 
       subject,
 
