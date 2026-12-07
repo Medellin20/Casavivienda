@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { upsertClient } from '@/lib/data/clients';
+import { processAfterSubmission } from '@/lib/notifications/queue';
 import { saveRequestSubmission } from '@/lib/data/request-submissions';
 import { reservationSchema, type ReservationInput } from '@/lib/validations/reservation';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
@@ -52,6 +53,7 @@ export async function createReservation(
       status: 'submitted',
     });
 
+    await processAfterSubmission();
     revalidatePath('/admin/reservations');
     revalidatePath('/admin');
     return { success: true, message: 'Su solicitud se ha registrado.', data: { reference } };

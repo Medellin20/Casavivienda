@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { sendAdminMailTest, retryReservationNotification } from '@/actions/admin-notifications';
+import { sendAdminMailTest, retryReservationNotification, processPendingReservationNotifications } from '@/actions/admin-notifications';
 import { NotificationAction } from '@/components/admin/notification-action';
 import { isValidAdminSessionToken } from '@/lib/auth/admin-session';
 import { getResendDiagnostics } from '@/lib/notifications/email';
@@ -54,7 +54,10 @@ export default async function NotificationsPage({ searchParams }: { searchParams
           <div><dt className="inline font-semibold">Remitente </dt><dd className="inline">{diagnostics.senderValid ? 'Formato válido' : diagnostics.senderConfigured ? 'Formato no válido' : 'Pendiente de configurar'}</dd></div>
           <div><dt className="inline font-semibold">Destinatarios </dt><dd className="inline">{diagnostics.recipientsValid ? 'Formato válido' : diagnostics.recipientsConfigured ? 'Formato no válido' : 'Pendientes de configurar'}</dd></div>
         </dl>
-        <NotificationAction action={sendAdminMailTest} label="Enviar correo de prueba" />
+        <div className="flex flex-wrap gap-2">
+          <NotificationAction action={sendAdminMailTest} label="Enviar correo de prueba" />
+          <NotificationAction action={processPendingReservationNotifications} label="Procesar avisos pendientes" />
+        </div>
         <p className="text-xs text-ink-500">Un envío de prueba cada cinco minutos. Revise la bandeja de entrada tras la aceptación de Resend.</p>
       </section>
 

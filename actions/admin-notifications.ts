@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { isValidAdminSessionToken } from '@/lib/auth/admin-session';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { processReservationNotifications } from '@/lib/notifications/queue';
 import { getResendDiagnostics, sendAdminAlert } from '@/lib/notifications/email';
 import { ADMIN_SESSION_COOKIE } from '@/lib/utils/constants';
 import type { ActionResult } from '@/types';
@@ -67,5 +68,30 @@ export async function retryReservationNotification(id: string): Promise<ActionRe
     return { success: true, message: 'Notificación puesta en cola.' };
   } catch {
     return { success: false, message: 'No se pudo poner la notificación en cola.' };
+  }
+}
+
+
+export async function processPendingReservationNotifications(): Promise<ActionResult> {
+  if (!(await hasAdminSession())) return { success: false, message: 'Inicie sesión como administrador.' };
+
+  try {
+    if (!Object.values(getResendDiagnostics()).every(Boolean)) {
+      return { success: false, message: 'Revise la configuración de Resend y los destinatarios.' };
+    }
+    const result = await processReservationNotifications();
+    revalidatePath('/admin/notificaciones');
+    if (result.errors || result.failed) {
+      return {
+        success: false,
+        message: `Resend aceptó ${result.accepted} aviso(s). Fallaron ${result.failed + result.errors} operación(es). Revise el historial.`,
+      };
+    }
+    return {
+      success: true,
+      message: result.accepted ? `Resend aceptó ${result.accepted} aviso(s).` : 'No hay avisos listos para enviar.',
+    };
+  } catch {
+    return { success: false, message: 'No se pudo procesar la cola de avisos.' };
   }
 }

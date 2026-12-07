@@ -6,6 +6,7 @@ import { redirect, RedirectType } from 'next/navigation';
 import { z } from 'zod';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { upsertClient } from '@/lib/data/clients';
+import { processAfterSubmission } from '@/lib/notifications/queue';
 import { saveRequestSubmission } from '@/lib/data/request-submissions';
 import { viewingRequestSchema, type ViewingRequestInput } from '@/lib/validations/viewing';
 import { generateReference } from '@/lib/utils/reference';
@@ -53,6 +54,7 @@ export async function createViewingRequest(
     return { success: false, message: 'No se pudo guardar su solicitud. Inténtelo de nuevo.' };
   }
 
+  await processAfterSubmission();
   revalidatePath('/admin/visites');
   revalidatePath('/admin');
   redirect(destination, RedirectType.replace);
