@@ -25,11 +25,15 @@ export default async function ViewingConfirmationPage({
   if (!viewing || viewing.properties?.slug !== params.slug) notFound();
 
   const property = viewing.properties;
-  const {
-    payment_link: paymentLink,
-    show_payment_link: showPaymentLink,
-  } = await getSiteSettings();
-  const bankSettings = await getBankSettings();
+  const [siteSettings, bankSettings] = await Promise.all([
+    getSiteSettings().catch(() => {
+      console.error('RESERVATION PAYMENT LINK SETTINGS UNAVAILABLE');
+      return null;
+    }),
+    getBankSettings(),
+  ]);
+  const paymentLink = siteSettings?.payment_link;
+  const showPaymentLink = Boolean(siteSettings?.show_payment_link && paymentLink);
   const showBankDetails = Boolean(bankSettings?.show_on_confirmations && bankSettings);
 
   return (
@@ -53,7 +57,7 @@ export default async function ViewingConfirmationPage({
           </div>
         </div>
 
-        <div className="mt-5 grid items-start gap-4 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.2fr)] lg:gap-5">
+        <div className={`mt-5 grid items-start gap-4 lg:gap-5 ${showPaymentLink && showBankDetails ? 'lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.2fr)]' : ''}`}>
           {showPaymentLink && (
             <section className="rounded-2xl border border-canal-100 bg-canal-50/60 p-4 text-left sm:p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-canal-700">Gastos de reserva pendientes de pago</p>
@@ -73,10 +77,10 @@ export default async function ViewingConfirmationPage({
 
         {(showPaymentLink || showBankDetails) && (
           <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-center text-sm leading-relaxed text-amber-950 sm:p-4">
-            Después del pago, envíe su justificante por correo electrónico a{' '}
+            Después del pago, envíe una captura de pantalla del justificante de pago por correo electrónico a{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
               {CONTACT_EMAIL}
-            </a>.
+            </a> e indique la referencia de su solicitud.
           </p>
         )}
 

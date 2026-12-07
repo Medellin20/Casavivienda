@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { MapPin, MessageCircle } from 'lucide-react';
@@ -45,7 +46,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
     ['Dirección', property.address], ['Barrio', property.district],
     ['Subbarrio', property.sub_district], ['Municipio', property.city],
   ].filter(([, value]) => Boolean(value));
-  const bookable = property.status === 'available';
+  const bookable = property.status === 'available' && getMonthlyReservationFee(property) !== null;
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'RealEstateListing',

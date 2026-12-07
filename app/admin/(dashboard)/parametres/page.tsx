@@ -71,7 +71,7 @@ async function SiteSettingsSection() {
     <div className="rounded-2xl border border-ink-100 bg-white p-5 sm:p-6">
       <h2 className="font-bold text-ink-900">Datos de contacto públicos</h2>
       <p className="mt-2 mb-4 text-sm text-ink-500">
-        Modificar los gastos de reserva y las opciones de pago.
+        Configurar las opciones de pago de las reservas.
       </p>
       <SiteSettingsForm settings={settings} bankSettings={bankSettings} />
     </div>

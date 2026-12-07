@@ -9,6 +9,7 @@ import { sendAdminAlert } from '@/lib/notifications/email';
 import { getPropertyEmailDetails } from '@/lib/notifications/property-details';
 import { getSiteSettings } from '@/lib/data/site-settings';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
+import { formatPrice } from '@/lib/utils/format';
 import type { ActionResult } from '@/types';
 
 /**
@@ -59,7 +60,7 @@ export async function createReservation(
         property,
         amenityLabels
       ),
-      'Gastos de reserva (50 % del alquiler)': `${fee} €`,
+      'Importe de reserva (dos tercios del alquiler mensual)': formatPrice(fee),
       'Enlace de pago': siteSettings.payment_link,
       Cliente: `${parsed.data.firstName} ${parsed.data.lastName}`,
       'Correo electrónico': parsed.data.email,

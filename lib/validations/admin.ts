@@ -19,7 +19,6 @@ export type BankSettingsInput = z.infer<typeof bankSettingsSchema>;
 export const siteSettingsSchema = z.object({
   paymentLink: z.string().trim().url('Introduzca un enlace de pago válido.').or(z.literal('')),
   showPaymentLink: z.boolean(),
-  viewingFee: z.coerce.number().min(0, 'Los gastos de reserva deberán ser positivos o nulos.'),
   showOnConfirmations: z.boolean(),
 }).refine(({ showPaymentLink, paymentLink }) => !showPaymentLink || Boolean(paymentLink), {
   path: ['paymentLink'],

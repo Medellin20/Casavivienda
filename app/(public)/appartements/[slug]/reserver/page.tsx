@@ -40,7 +40,7 @@ export default async function ReservationPage({ params }: { params: { slug: stri
             <p className="mt-1.5 text-ink-500">{property.title}</p>
             <div className="mt-5 rounded-xl border border-canal-200 bg-canal-50 p-4 text-sm leading-relaxed text-canal-800">
               <strong>Gastos de reserva: {formatPrice(fee)}.</strong>{' '}
-              Este importe equivale a la mitad de un mes de alquiler. Completa tu expediente y usa el enlace de pago del segundo paso.
+              Este importe equivale a dos tercios del alquiler mensual. Completa tu expediente para acceder a las instrucciones de pago.
             </div>
             <div className="mt-8">
               <ReservationForm

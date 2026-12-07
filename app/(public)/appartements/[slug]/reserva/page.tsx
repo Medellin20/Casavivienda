@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { getPropertyBySlug } from '@/lib/data/properties';
 import { ViewingRequestForm } from '@/components/forms/viewing-request-form';
-import { getSiteSettings } from '@/lib/data/site-settings';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 
 export const metadata: Metadata = { title: 'Reserva' };
 
@@ -14,7 +14,8 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
   if (!property) notFound();
 
   const primaryImage = property.property_photos.find((i) => i.is_main) ?? property.property_photos[0];
-  const { viewing_fee: viewingFee } = await getSiteSettings();
+  const reservationFee = getMonthlyReservationFee(property);
+  if (reservationFee === null) notFound();
 
   return (
     <div className="container-app py-6 sm:py-14">
@@ -35,8 +36,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
               <ViewingRequestForm
                 propertyId={property.id}
                 propertyTitle={property.title ?? ''}
-                confirmationUrl={`/appartements/${property.slug}/reserva/confirmation`}
-                viewingFee={viewingFee}
+                reservationFee={reservationFee}
               />
             </div>
           </div>

@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect, RedirectType } from 'next/navigation';
 
 import { createAdminClient } from '@/lib/supabase/admin';
 import { upsertClient } from '@/lib/data/clients';
@@ -16,10 +17,11 @@ import { recordRequestSubmission } from '@/lib/data/request-submissions';
 import { formatPrice } from '@/lib/utils/format';
 import type { ActionResult } from '@/types';
 import { getSiteSettings } from '@/lib/data/site-settings';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 
 export async function createViewingRequest(
   input: ViewingRequestInput
-): Promise<ActionResult<{ reference: string }>> {
+): Promise<ActionResult> {
   /*
    * Validation du formulaire.
    */
@@ -77,6 +79,11 @@ export async function createViewingRequest(
     };
   }
 
+  const reservationFee = getMonthlyReservationFee(property);
+  if (reservationFee === null) {
+    return { success: false, message: 'La reserva requiere un precio de alquiler mensual.' };
+  }
+
   /*
    * Création ou mise à jour du client.
    */
@@ -115,8 +122,6 @@ export async function createViewingRequest(
   const reference =
     generateReference('VIS');
 
-  const siteSettings = await getSiteSettings();
-  const viewingFee = siteSettings.viewing_fee;
   const initialStatus = 'payment_pending';
 
   /*
@@ -145,7 +150,7 @@ export async function createViewingRequest(
       status:
         initialStatus,
 
-      fee_amount: viewingFee,
+      fee_amount: reservationFee,
       contract_data: {
         firstName: parsed.data.firstName,
         lastName: parsed.data.lastName,
@@ -223,58 +228,12 @@ export async function createViewingRequest(
     );
   }
 
-  /*
-   * Envoi de l'e-mail administrateur.
-   */
-  const emailResult =
-    await sendAdminAlert(
-      `Nueva solicitud de reserva — ${reference}`,
-      {
-        Referencia:
-          reference,
-
-        ...getPropertyEmailDetails(
-          property,
-          await getAmenityLabels(property.id)
-        ),
-        'Gastos de reserva': formatPrice(viewingFee),
-        'Enlace de pago': siteSettings.payment_link,
-
-        Cliente:
-          `${parsed.data.firstName} ${parsed.data.lastName}`,
-
-        'Correo electrónico':
-          parsed.data.email,
-
-        Teléfono:
-          parsed.data.phone,
-
-        Fecha:
-          parsed.data.requestedDate,
-
-        Horario:
-          parsed.data.requestedTimeSlot,
-      }
-    );
-
-  /*
-   * L'e-mail est uniquement une notification.
-   * La demande a déjà été enregistrée.
-   */
-  if (!emailResult.sent) {
-    console.error(
-      'ADMIN EMAIL FAILED:',
-      {
-        reference,
-        reason:
-          emailResult.reason,
-      }
-    );
-  } else {
-    console.log(
-      `ADMIN EMAIL SENT FOR ${reference}`
-    );
-  }
+  await notifyAdmin({
+    reference,
+    property,
+    fee: reservationFee,
+    request: parsed.data,
+  });
 
   /*
    * Actualisation des pages administrateur.
@@ -287,19 +246,52 @@ export async function createViewingRequest(
     '/admin'
   );
 
-  /*
-   * Réponse au formulaire.
-   */
-  return {
-    success: true,
+  redirect(
+    `/appartements/${encodeURIComponent(property.slug)}/reserva/confirmation?ref=${encodeURIComponent(reference)}`,
+    RedirectType.replace
+  );
+}
 
-    message:
-      'Su solicitud de reserva ha sido recibida.',
+async function notifyAdmin({
+  reference,
+  property,
+  fee,
+  request,
+}: {
+  reference: string;
+  property: Parameters<typeof getPropertyEmailDetails>[0];
+  fee: number;
+  request: ViewingRequestInput;
+}) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const delivery = async () => sendAdminAlert(`Nueva solicitud de reserva — ${reference}`, {
+      Referencia: reference,
+      ...getPropertyEmailDetails(property, await getAmenityLabels(request.propertyId)),
+      'Gastos de reserva': formatPrice(fee),
+      'Enlace de pago': (await getSiteSettings().catch(() => null))?.payment_link,
+      Cliente: `${request.firstName} ${request.lastName}`,
+      'Correo electrónico': request.email,
+      Teléfono: request.phone,
+      Fecha: request.requestedDate,
+      Horario: request.requestedTimeSlot,
+    });
 
-    data: {
-      reference,
-    },
-  };
+    const result = await Promise.race([
+      delivery(),
+      new Promise<{ sent: false; reason: 'timeout' }>((resolve) => {
+        timeout = setTimeout(() => resolve({ sent: false, reason: 'timeout' }), 5000);
+      }),
+    ]);
+
+    if (!result.sent) {
+      console.error('RESERVATION NOTIFICATION NOT CONFIRMED:', { reference, reason: result.reason });
+    }
+  } catch {
+    console.error('RESERVATION NOTIFICATION FAILED:', { reference });
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function getAmenityLabels(propertyId: string): Promise<string[]> {

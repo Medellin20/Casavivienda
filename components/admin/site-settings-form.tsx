@@ -20,7 +20,7 @@ export function SiteSettingsForm({
   settings,
   bankSettings,
 }: {
-  settings: Pick<SiteSettings, 'payment_link' | 'show_payment_link' | 'viewing_fee'>;
+  settings: Pick<SiteSettings, 'payment_link' | 'show_payment_link'>;
   bankSettings: BankSettings;
 }) {
   const [isPending, startTransition] = useAdminAction();
@@ -29,7 +29,6 @@ export function SiteSettingsForm({
     defaultValues: {
       paymentLink: settings.payment_link,
       showPaymentLink: settings.show_payment_link,
-      viewingFee: settings.viewing_fee,
       showOnConfirmations: bankSettings.show_on_confirmations,
     },
   });
@@ -60,12 +59,9 @@ export function SiteSettingsForm({
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <Label htmlFor="viewingFee">Gastos de reserva (€)</Label>
-        <Input id="viewingFee" type="number" min="0" step="0.01" {...register('viewingFee')} />
-        <FieldError message={errors.viewingFee?.message} />
-        <p className="mt-1 text-xs text-ink-400">Este importe se aplica a las reservas de todos los apartamentos.</p>
-      </div>
+      <p className="text-sm text-ink-600">
+        El importe de la reserva se calcula automáticamente como dos tercios del alquiler mensual de cada vivienda.
+      </p>
       <div>
         <Label htmlFor="paymentLink">Enlace de pago</Label>
         <Input id="paymentLink" type="url" {...register('paymentLink')} />

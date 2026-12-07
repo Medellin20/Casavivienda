@@ -23,7 +23,7 @@ export default async function ReactToPropertyPage({ params }: { params: { slug: 
         </h1>
         <div className="mt-9 grid gap-5 sm:grid-cols-2">
           {getMonthlyReservationFee(property) !== null && <Choice href={`/appartements/${property.slug}/reserver`} icon={CreditCard} title="Solicitud de alquiler" description="Envíe su expediente para alquilar este alojamiento." />}
-          <Choice href={`/appartements/${property.slug}/reserva`} icon={CalendarDays} title="Reserva" description="Solicite la reserva, elija un horario para la visita y facilite sus datos para el contrato." />
+          {getMonthlyReservationFee(property) !== null && <Choice href={`/appartements/${property.slug}/reserva`} icon={CalendarDays} title="Reserva" description="Solicite la reserva, elija un horario para la visita y facilite sus datos para el contrato." />}
         </div>
       </div>
     </div>

@@ -3,6 +3,8 @@ import 'server-only';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sendAdminAlert } from '@/lib/notifications/email';
 import { getPropertyEmailDetails } from '@/lib/notifications/property-details';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
+import { formatPrice } from '@/lib/utils/format';
 
 /**
  * Relit la réservation et son client dans la base avant d'envoyer l'alerte.
@@ -40,6 +42,7 @@ export async function notifyAdminOfReservation(
     return { sent: false };
   }
 
+  const fee = getMonthlyReservationFee(property);
   const result = await sendAdminAlert(
     `Nuevo expediente de pago de reserva — ${reservation.reference}`,
     {
@@ -48,7 +51,7 @@ export async function notifyAdminOfReservation(
         property,
         await getAmenityLabels(property.id)
       ),
-      'Gastos de reserva (50 % del alquiler)': property.price === null || property.price_period !== 'mois' ? undefined : `${property.price / 2} €`,
+      'Importe de reserva (dos tercios del alquiler mensual)': fee === null ? undefined : formatPrice(fee),
       Cliente: `${client.first_name} ${client.last_name}`,
       'Correo electrónico': client.email,
       Teléfono: client.phone,

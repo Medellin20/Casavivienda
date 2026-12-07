@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -39,15 +38,12 @@ const STEPS = [
 export function ViewingRequestForm({
   propertyId,
   propertyTitle,
-  confirmationUrl,
-  viewingFee,
+  reservationFee,
 }: {
   propertyId: string;
   propertyTitle: string;
-  confirmationUrl: string;
-  viewingFee: number;
+  reservationFee: number;
 }) {
-  const router = useRouter();
   const [step, setStep] = React.useState(0);
   const [isSending, setIsSending] = React.useState(false);
   const submitting = React.useRef(false);
@@ -77,12 +73,9 @@ export function ViewingRequestForm({
     setIsSending(true);
     try {
       const result = await createViewingRequest(data);
-      if (!result.success || !result.data) {
+      if (result && !result.success) {
         toast.error(result.message || 'No se pudo enviar la solicitud.');
-        return;
       }
-
-      router.replace(`${confirmationUrl}?ref=${encodeURIComponent(result.data.reference)}`);
     } catch {
       toast.error('No se pudo enviar la solicitud. Inténtelo de nuevo.');
     } finally {
@@ -405,7 +398,7 @@ export function ViewingRequestForm({
             </div>
 
             <p className="rounded-xl bg-canal-50 p-4 text-sm leading-relaxed text-ink-600">
-              Los gastos de reserva son de {formatPrice(viewingFee)} y se abonan antes de la visita. Se reembolsan íntegramente si la vivienda no le conviene después de la visita.
+              El importe de la reserva es de {formatPrice(reservationFee)} (dos tercios del alquiler mensual) y se abona antes de la visita. Se reembolsan íntegramente si la vivienda no le conviene después de la visita.
             </p>
           </div>
         )}

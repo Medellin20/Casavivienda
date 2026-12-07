@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import {
   ArrowRight,
   Building2,
@@ -149,13 +150,15 @@ export function FeaturedProperties({
                         Ver apartamento
                         <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                       </Link>
-                      <Link
-                        href={`/appartements/${property.slug}/reserva`}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-canal-200 bg-canal-50 px-3 py-2 text-center text-sm font-semibold text-canal-800 transition-colors hover:bg-canal-100"
-                      >
-                        <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        Solicitar una reserva
-                      </Link>
+                      {getMonthlyReservationFee(property) !== null && (
+                        <Link
+                          href={`/appartements/${property.slug}/reserva`}
+                          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-canal-200 bg-canal-50 px-3 py-2 text-center text-sm font-semibold text-canal-800 transition-colors hover:bg-canal-100"
+                        >
+                          <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          Solicitar una reserva
+                        </Link>
+                      )}
                     </div>
                   </div>
                 </article>

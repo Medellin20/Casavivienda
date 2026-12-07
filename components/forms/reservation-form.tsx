@@ -230,7 +230,7 @@ export function ReservationForm({
               className="space-y-4"
             >
               <p className="rounded-xl bg-canal-50 p-4 text-sm leading-relaxed text-ink-600">
-                Los gastos de reserva son del 50 % de un mes de alquiler ({reservationFee}). Pulsa «Continuar» para enviar tu expediente y acceder al pago.
+                Los gastos de reserva son de dos tercios del alquiler mensual ({reservationFee}). Pulsa «Continuar» para enviar tu expediente y acceder al pago.
               </p>
             </motion.div>
           )}

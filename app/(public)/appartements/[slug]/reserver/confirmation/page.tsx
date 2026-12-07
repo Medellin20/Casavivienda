@@ -1,5 +1,8 @@
 import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { getPropertyBySlug } from '@/lib/data/properties';
+import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import { CheckCircle2, Home } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSiteSettings } from '@/lib/data/site-settings';
@@ -8,7 +11,11 @@ import { BankTransferInstructions } from '@/components/shared/bank-transfer-inst
 
 export const metadata = { title: 'Solicitud de reserva enviada' };
 
-export default async function ReservationConfirmationPage() {
+export default async function ReservationConfirmationPage({ params }: { params: { slug: string } }) {
+  const property = await getPropertyBySlug(params.slug);
+  const reservationFee = property ? getMonthlyReservationFee(property) : null;
+  if (reservationFee === null) notFound();
+
   const {
     payment_link: paymentLink,
     show_payment_link: showPaymentLink,
@@ -40,14 +47,14 @@ export default async function ReservationConfirmationPage() {
           )}
           {showBankDetails && bankSettings && (
             <div className="h-fit">
-              <BankTransferInstructions bankSettings={bankSettings} />
+              <BankTransferInstructions bankSettings={bankSettings} amount={reservationFee} />
             </div>
           )}
         </div>
 
         {(showPaymentLink || showBankDetails) && (
           <p className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold leading-relaxed text-red-700">
-            Después del pago, envíe su justificante por correo electrónico a{' '}
+            Después del pago, envíe una captura de pantalla del justificante de pago por correo electrónico a{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
               {CONTACT_EMAIL}
             </a>
