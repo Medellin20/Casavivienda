@@ -9,7 +9,7 @@ import { formatPrice } from '@/lib/utils/format';
 /**
  * Relit la réservation et son client dans la base avant d'envoyer l'alerte.
  * L'e-mail contient donc uniquement les données qui ont été effectivement
- * enregistrées, à destination de l'adresse de contact de l'agence.
+ * enregistrées, à destination de l'adresse configurée dans ALERT_EMAIL.
  */
 export async function notifyAdminOfReservation(
   reservationId: string

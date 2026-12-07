@@ -15,7 +15,7 @@ import type { ActionResult } from '@/types';
 /**
  * Transmet le formulaire de réservation à l'agence.
  * Cette action n'enregistre ni client ni réservation : son seul effet est
- * l'envoi de l'e-mail à l'adresse de contact de l'agence.
+ * l'envoi de l'e-mail à l'adresse définie dans ALERT_EMAIL.
  */
 export async function createReservation(
   input: ReservationInput
