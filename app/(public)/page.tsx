@@ -41,8 +41,8 @@ export default async function HomePage() {
         <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-ink-950/95 via-ink-950/65 to-ink-950/15" />
         <div className="container-app pb-24 pt-16 sm:pb-32 sm:pt-24 lg:pb-36 lg:pt-28">
           <div className="animate-fade-up">
-            <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.21em] text-canal-200">
-              <span className="h-px w-8 bg-canal-400" aria-hidden /> Alquiler de viviendas en España
+            <p className="mb-5 text-xs font-bold uppercase tracking-[0.21em] text-canal-200">
+              Alquiler de viviendas en España
             </p>
             <h1 className="max-w-3xl text-[clamp(2.8rem,6.6vw,6.5rem)] font-medium leading-[1.02] tracking-[-0.045em]">
               Tu próximo hogar,<br /><em className="font-normal text-canal-200">en España.</em>
