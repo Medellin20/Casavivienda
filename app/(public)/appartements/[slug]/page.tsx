@@ -7,7 +7,6 @@ import { PropertyDescription } from '@/components/properties/property-descriptio
 import { PropertyGallery } from '@/components/properties/property-gallery';
 import { PropertyLocation } from '@/components/properties/property-location';
 import { PropertyFloorPlan } from '@/components/properties/property-floor-plan';
-import { PropertyViewing } from '@/components/properties/property-viewing';
 import { FavoriteButton } from '@/components/properties/favorite-button';
 import { ShareButton } from '@/components/properties/share-button';
 import { PropertyCard } from '@/components/properties/property-card';
@@ -120,7 +119,6 @@ export default async function PropertyDetailPage({ params }: PageProps) {
           <PropertyCharacteristics property={property} />
           {plans.length > 0 && <PropertyFloorPlan plans={plans} />}
           <PropertyLocation property={property} />
-          {fee !== null && <PropertyViewing propertyId={property.id} propertyTitle={title} reservationFee={fee} />}
         </div>
       </div>
 
