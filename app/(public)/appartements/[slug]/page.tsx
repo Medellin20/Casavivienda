@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, CalendarDays, FileText, MapPin } from 'lucide-react';
+import { ArrowLeft, MapPin } from 'lucide-react';
 import { PropertyCharacteristics, PropertyHighlights } from '@/components/properties/property-characteristics';
 import { PropertyDescription } from '@/components/properties/property-description';
 import { PropertyGallery } from '@/components/properties/property-gallery';
@@ -109,13 +109,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             <>
               <p className="mt-3 text-sm leading-relaxed text-ink-600">Enviar la solicitud es gratis. Los gastos de reserva equivalen a dos tercios del alquiler mensual y se abonan antes de la visita. El horario requiere confirmación.</p>
               <Link href="/conditions-generales" className="mt-2 inline-flex min-h-8 items-center text-sm font-bold text-canal-700 hover:underline">Condiciones de reserva</Link>
-              <Link href="#solicitar-visita" className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-ink-900 px-4 text-center text-sm font-bold text-white hover:bg-ink-700">
-                <CalendarDays size={17} aria-hidden /> Solicitar visita
-              </Link>
-              <Link href={`${path}/reserva`} className="mt-2 flex min-h-11 items-center justify-center rounded-xl border border-ink-200 px-3 text-center text-sm font-bold hover:bg-sand-100">Solicitar reserva</Link>
-              <Link href={`${path}/reserver`} className="mt-2 flex min-h-11 items-center justify-center gap-2 rounded-xl border border-ink-200 px-3 text-center text-sm font-bold hover:bg-sand-100">
-                <FileText size={17} aria-hidden /> Enviar solicitud de alquiler
-              </Link>
+              <Link href={`${path}/reserva`} className="mt-3 flex min-h-11 items-center justify-center rounded-xl border border-ink-200 px-3 text-center text-sm font-bold hover:bg-sand-100">Solicitar reserva</Link>
             </>
           )}
         </aside>
