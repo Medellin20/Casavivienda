@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
+import { PropertyWatermark } from '@/components/properties/property-watermark';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { getPropertyBySlug } from '@/lib/data/properties';
@@ -51,6 +52,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
             {primaryImage && (
               <div className="relative aspect-[4/3] w-full">
                 <Image src={primaryImage.url} alt={property.title ?? ''} fill sizes="(max-width: 1023px) 100vw, 40vw" className="object-cover" />
+                <PropertyWatermark />
               </div>
             )}
             <div className="p-5">

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Image from 'next/image';
+import { PropertyWatermark } from '@/components/properties/property-watermark';
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import type { PropertyImage } from '@/types/database';
 
@@ -37,6 +38,7 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
             <div key={image.id} className="relative w-full shrink-0 snap-start">
               <Image src={image.url} alt={image.alt_text || title || `Foto ${index + 1}`}
                 fill priority={index === 0} sizes="(max-width: 1024px) 100vw, 1216px" className="object-cover" />
+              <PropertyWatermark className="left-3 right-auto" />
             </div>
           ))}
         </div>
@@ -74,6 +76,7 @@ export function PropertyGallery({ images, title }: { images: PropertyImage[]; ti
         <div className="relative h-full w-full">
           {expanded && <Image src={images[active].url} alt={images[active].alt_text || title || `Foto ${active + 1}`}
             fill sizes="96vw" className="object-contain" />}
+          {expanded && <PropertyWatermark className="left-3 right-auto" />}
           <button type="button" aria-label="Cerrar" onClick={() => dialog.current?.close()}
             className="absolute right-3 top-3 rounded-full bg-ink-950/85 p-2"><X /></button>
           {images.length > 1 && (

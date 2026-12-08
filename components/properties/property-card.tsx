@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { PropertyWatermark } from '@/components/properties/property-watermark';
 import Link from 'next/link';
 import { ArrowUpRight, Bath, BedDouble, Building2, MapPin, Ruler } from 'lucide-react';
 import type { PropertyWithRelations } from '@/types/database';
@@ -30,6 +31,7 @@ export function PropertyCard({ property, showBooking = false }: { property: Prop
             <Building2 size={28} aria-hidden /> Sin fotos publicadas
           </span>
         )}
+        {image && <PropertyWatermark />}
         <span className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-ink-800">
           <StatusDot colorClass={status.colorClass} /> {status.label}
         </span>
