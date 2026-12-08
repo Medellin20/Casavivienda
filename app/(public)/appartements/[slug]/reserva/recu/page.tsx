@@ -11,7 +11,7 @@ import { getBankSettings, isDemoBankSettings } from '@/lib/data/bank';
 import { PrintPdfButton } from '@/components/shared/print-pdf-button';
 import { formatDate, formatPrice } from '@/lib/utils/format';
 
-export const metadata: Metadata = { title: 'Justificante de pago de la reserva' };
+export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Justificante de pago de la reserva' };
 
 export default async function ViewingReceiptPage({
   params,

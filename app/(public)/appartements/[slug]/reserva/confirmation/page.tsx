@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CheckCircle2, Download, Home } from 'lucide-react';
 import { getViewingByReference } from '@/lib/data/dossier';
-import { Button } from '@/components/ui/button';
+import { buttonClasses } from '@/components/ui/button';
 import { VIEWING_STATUS_LABELS } from '@/lib/utils/constants';
 import { formatDate } from '@/lib/utils/format';
 import { getSiteSettings } from '@/lib/data/site-settings';
@@ -11,7 +11,7 @@ import { getBankSettings } from '@/lib/data/bank';
 import { BankTransferInstructions } from '@/components/shared/bank-transfer-instructions';
 import { formatPrice } from '@/lib/utils/format';
 
-export const metadata = { title: 'Solicitud de reserva enviada' };
+export const metadata = { robots: { index: false, follow: false }, title: 'Solicitud de reserva enviada' };
 
 export default async function ViewingConfirmationPage({
   params,
@@ -85,20 +85,15 @@ export default async function ViewingConfirmationPage({
         )}
 
         <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          <Link href={`/appartements/${property.slug}/reserva/recu?ref=${encodeURIComponent(viewing.reference)}`} className="min-w-0">
-            <Button variant="outline" className="w-full whitespace-normal text-center leading-tight">
-              <Download className="h-4 w-4" />
-              Descargar justificante en PDF
-            </Button>
+          <Link href={`/appartements/${property.slug}/reserva/recu?ref=${encodeURIComponent(viewing.reference)}`}
+            className={buttonClasses('outline', 'md', 'min-h-11 h-auto min-w-0 py-2 text-center leading-tight')}>
+            <Download className="h-4 w-4 shrink-0" aria-hidden /> Descargar justificante en PDF
           </Link>
-          <Link href="/mon-compte" className="min-w-0">
-            <Button variant="outline" className="w-full whitespace-normal text-center leading-tight">Consultar mi expediente</Button>
+          <Link href="/mon-compte" className={buttonClasses('outline', 'md', 'min-h-11 h-auto min-w-0 py-2 text-center leading-tight')}>
+            Consultar mi expediente
           </Link>
-          <Link href="/appartements" className="min-w-0 sm:col-span-2 lg:col-span-1">
-            <Button className="w-full whitespace-normal text-center leading-tight">
-              <Home className="h-4 w-4" />
-              Ver otras viviendas
-            </Button>
+          <Link href="/appartements" className={buttonClasses('primary', 'md', 'min-h-11 h-auto min-w-0 py-2 text-center leading-tight sm:col-span-2 lg:col-span-1')}>
+            <Home className="h-4 w-4 shrink-0" aria-hidden /> Ver otras viviendas
           </Link>
         </div>
       </div>

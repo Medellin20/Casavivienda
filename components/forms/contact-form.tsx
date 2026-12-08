@@ -45,7 +45,7 @@ export function ContactForm() {
           <FieldError message={errors.name?.message} />
         </div>
         <div>
-          <Label htmlFor="email">E-mail</Label>
+          <Label htmlFor="email">Correo electrónico</Label>
           <Input id="email" type="email" {...register('email')} />
           <FieldError message={errors.email?.message} />
         </div>

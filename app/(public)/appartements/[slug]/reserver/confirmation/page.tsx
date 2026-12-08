@@ -5,12 +5,12 @@ import { getReservationByReference } from '@/lib/data/dossier';
 import { getPropertyBySlug } from '@/lib/data/properties';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import { CheckCircle2, Home } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { buttonClasses } from '@/components/ui/button';
 import { getSiteSettings } from '@/lib/data/site-settings';
 import { getBankSettings } from '@/lib/data/bank';
 import { BankTransferInstructions } from '@/components/shared/bank-transfer-instructions';
 
-export const metadata = { title: 'Solicitud de reserva enviada' };
+export const metadata = { robots: { index: false, follow: false }, title: 'Solicitud de reserva enviada' };
 
 export default async function ReservationConfirmationPage({
   params,
@@ -72,11 +72,8 @@ export default async function ReservationConfirmationPage({
           </p>
         )}
 
-        <Link href="/appartements" className="mt-8 inline-block w-full sm:w-auto">
-          <Button className="w-full sm:w-auto">
-            <Home className="h-4 w-4" />
-            Ver otras viviendas
-          </Button>
+        <Link href="/appartements" className={buttonClasses('primary', 'md', 'mt-8 w-full sm:w-auto')}>
+          <Home className="h-4 w-4" aria-hidden /> Ver otras viviendas
         </Link>
       </div>
     </div>

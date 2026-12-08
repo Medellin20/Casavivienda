@@ -1,67 +1,49 @@
 'use client';
 
-import * as React from 'react';
-import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useId, useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 
-export function Drawer({
-  open,
-  onClose,
-  title,
-  children,
-}: {
+export function Drawer({ open, onClose, title, children }: {
   open: boolean;
   onClose: () => void;
-  title?: string;
+  title: string;
   children: React.ReactNode;
 }) {
-  const [mounted, setMounted] = React.useState(false);
-  React.useEffect(() => setMounted(true), []);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const reducedMotion = useReducedMotion();
 
-  React.useEffect(() => {
-    if (!open) return;
+  useEffect(() => {
+    const element = dialog.current;
+    if (!open || !element) return;
+    element.showModal();
+    const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = '';
+      element.close();
+      document.body.style.overflow = originalOverflow;
     };
   }, [open]);
 
-  if (!mounted) return null;
-
-  return createPortal(
-    <AnimatePresence>
+  return (
+    <dialog ref={dialog} aria-labelledby={titleId}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+      className="fixed inset-0 m-0 h-[100dvh] max-h-none w-full max-w-none bg-transparent p-0 text-ink backdrop:bg-ink-950/50 open:flex open:justify-end">
       {open && (
-        <div className="fixed inset-0 z-[100] flex justify-end">
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm"
-            onClick={onClose}
-          />
-          <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 flex h-full w-full max-w-sm flex-col bg-white shadow-lifted sm:max-w-md"
-          >
-            <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4">
-              {title && <h2 className="text-base font-bold text-ink-900">{title}</h2>}
-              <button
-                onClick={onClose}
-                aria-label="Cerrar"
-                className="ml-auto rounded-full p-1.5 text-ink-400 transition-colors hover:bg-sand-100 hover:text-ink-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-5">{children}</div>
-          </motion.div>
-        </div>
+        <motion.div initial={reducedMotion ? false : { x: 32, opacity: 0 }} animate={{ x: 0, opacity: 1 }}
+          transition={{ duration: reducedMotion ? 0 : 0.22 }}
+          className="flex h-full w-full max-w-sm flex-col bg-white shadow-lifted sm:max-w-md">
+          <div className="flex items-center justify-between gap-4 border-b border-ink-100 px-5 py-4">
+            <h2 id={titleId} className="font-display text-xl font-semibold">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-sand-100">
+              <X size={20} aria-hidden />
+            </button>
+          </div>
+          <div className="min-h-0 flex-1 overflow-auto p-5">{children}</div>
+        </motion.div>
       )}
-    </AnimatePresence>,
-    document.body
+    </dialog>
   );
 }

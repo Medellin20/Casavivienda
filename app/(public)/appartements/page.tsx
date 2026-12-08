@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { MapPin, ArrowRight } from 'lucide-react';
 import { PropertyGrid } from '@/components/properties/property-grid';
@@ -12,8 +13,12 @@ export const revalidate = 30;
 
 export const metadata: Metadata = {
   title: 'Alquiler de apartamentos en España',
-  description:
-    'Descubra nuestros apartamentos en alquiler en España. Filtra anuncios por ciudad, presupuesto y número de habitaciones.',
+  description: 'Explora el catálogo de viviendas en alquiler en España y filtra por ciudad, precio, dormitorios y tipo de vivienda.',
+  alternates: { canonical: '/appartements' },
+};
+
+const cityImages: Record<string, string> = {
+  Madrid: 'madrid', Barcelona: 'barcelona', Valencia: 'valencia', Sevilla: 'sevilla', Málaga: 'malaga', Alicante: 'alicante',
 };
 
 interface PageProps {
@@ -34,20 +39,28 @@ export default async function AppartementsPage({ searchParams }: PageProps) {
     return (
       <div className="container-app py-10 sm:py-14">
         <div className="mb-8">
-          <h1 className="text-display-sm font-extrabold text-ink-900 sm:text-display-md">Elige una ciudad en España</h1>
-          <p className="mt-2 max-w-2xl text-ink-500">A cada deseo, un destino</p>
+          <h1 className="text-display-sm font-extrabold text-ink-900 sm:text-display-md">Viviendas en España</h1>
+          <p className="mt-2 max-w-2xl text-ink-500">Elige una ciudad para explorar los anuncios publicados.</p>
         </div>
         {cities.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {cities.map(({ city, count }) => (
-              <Link key={city} href={`/appartements?city=${encodeURIComponent(city)}`} className="group flex items-center gap-4 rounded-2xl border border-ink-100 bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-canal-300 hover:shadow-card">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-canal-50 text-canal-600"><MapPin className="h-6 w-6" /></span>
-                <span className="min-w-0 flex-1"><span className="block text-lg font-bold text-ink-900">{city}</span><span className="text-sm text-ink-400">{count} estancia{count > 1 ? 's' : ''}</span></span>
-                <ArrowRight className="h-5 w-5 text-ink-300 transition-transform group-hover:translate-x-1 group-hover:text-canal-600" />
+              <Link key={city} href={`/appartements?city=${encodeURIComponent(city)}`}
+                className="group relative isolate flex min-h-48 items-end overflow-hidden rounded-2xl bg-ink-900 p-5 text-white sm:min-h-56">
+                {Object.prototype.hasOwnProperty.call(cityImages, city) && (
+                  <Image src={`/cities/${cityImages[city]}.webp`} alt="" fill sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                    className="-z-20 object-cover transition-transform duration-500 motion-safe:group-hover:scale-105" />
+                )}
+                <span className="absolute inset-0 -z-10 bg-gradient-to-t from-ink-950 via-ink-950/45 to-transparent" aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 break-words font-display text-2xl font-semibold"><MapPin size={17} className="shrink-0 text-canal-200" aria-hidden />{city}</span>
+                  <span className="mt-1 block text-sm">{count} {count === 1 ? 'vivienda publicada' : 'viviendas publicadas'}</span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0" aria-hidden />
               </Link>
             ))}
           </div>
-        ) : <p className="rounded-2xl bg-sand-100 p-6 text-ink-500">El catálogo está en preparación y los primeros productos aparecerán aquí tan pronto como se publiquen.</p>}
+        ) : <p className="rounded-2xl bg-sand-100 p-6 text-ink-500">Todavía no hay viviendas publicadas.</p>}
       </div>
     );
   }
@@ -88,10 +101,10 @@ export default async function AppartementsPage({ searchParams }: PageProps) {
     <div className="container-app py-10 sm:py-14">
       <div className="mb-8">
         <h1 className="text-display-sm font-extrabold text-ink-900 sm:text-display-md">
-          {filters.city ? `Descubre nuestros alojamientos disponibles en ${filters.city}` : 'Apartamentos en España'}
+          {filters.city ? `Viviendas en ${filters.city}` : 'Apartamentos en España'}
         </h1>
         <p className="mt-2 max-w-2xl text-ink-500">
-          Consulte los alojamientos disponibles que corresponden a su búsqueda.
+          Consulta los anuncios que coinciden con tu búsqueda.
         </p>
       </div>
 

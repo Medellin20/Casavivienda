@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { getPropertyBySlug } from '@/lib/data/properties';
 import { ViewingRequestForm } from '@/components/forms/viewing-request-form';
+import { formatPrice } from '@/lib/utils/format';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 
 export const metadata: Metadata = { title: 'Reserva' };
@@ -24,7 +25,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-900"
       >
         <ArrowLeft className="h-4 w-4" />
-        Regreso a la vivienda
+        Volver a la vivienda
       </Link>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
@@ -32,6 +33,9 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
           <div className="rounded-2xl border border-ink-100 bg-white p-4 shadow-soft sm:p-8">
             <h1 className="text-display-sm font-extrabold text-ink-900">Reserva</h1>
             <p className="mt-1.5 text-ink-500">{property.title}</p>
+            <div className="mt-5 rounded-xl border border-canal-200 bg-canal-50 p-4 text-sm leading-relaxed text-canal-800">
+              Enviar la solicitud es gratis. Los gastos de reserva son de <strong>{formatPrice(reservationFee)}</strong> y se abonan antes de la visita. El horario requiere confirmación.
+            </div>
             <div className="mt-8">
               <ViewingRequestForm
                 propertyId={property.id}
@@ -46,7 +50,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
           <div className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-soft">
             {primaryImage && (
               <div className="relative aspect-[4/3] w-full">
-                <Image src={primaryImage.url} alt={property.title ?? ''} fill className="object-cover" />
+                <Image src={primaryImage.url} alt={property.title ?? ''} fill sizes="(max-width: 1023px) 100vw, 40vw" className="object-cover" />
               </div>
             )}
             <div className="p-5">

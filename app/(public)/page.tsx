@@ -1,158 +1,87 @@
-import Link from 'next/link';
 import type { Metadata } from 'next';
-import { ArrowRight, ShieldCheck, KeyRound, CalendarCheck, Building2, Quote, Star } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowDown, ArrowRight, CalendarDays, FileText, KeyRound, Search } from 'lucide-react';
+import { FeaturedProperties } from '@/components/properties/featured-properties';
 import { HeroSearchBar } from '@/components/properties/hero-search-bar';
 import { FadeIn } from '@/components/ui/fade-in';
-import { SectionHeading } from '@/components/ui/section-heading';
-import { Button } from '@/components/ui/button';
-import { FeaturedProperties } from '@/components/properties/featured-properties';
-import { getFeaturedProperties } from '@/lib/data/properties';
-import { TESTIMONIALS } from '@/lib/data/testimonials';
+import { getAvailableCities, getFeaturedProperties } from '@/lib/data/properties';
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Casavivienda — Alquiler de apartamentos en España',
-  description:
-    'Encuentra tu próximo alojamiento en España. Casavivienda facilita la búsqueda y reserva de apartamentos en Madrid, Barcelona, Valencia y otros lugares.',
+  title: { absolute: 'Casavivienda — Alquiler de viviendas en España' },
+  description: 'Encuentra tu próxima vivienda en España. Compara apartamentos, consulta los gastos de reserva y solicita una visita con Casavivienda.',
+  alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    locale: 'es_ES',
+    siteName: 'Casavivienda',
+    url: '/',
+    title: 'Casavivienda — Alquiler de viviendas en España',
+    description: 'Compara viviendas, consulta los gastos de reserva y solicita una visita.',
+    images: [{ url: '/mediterranean-hero.webp', width: 1536, height: 1024 }],
+  },
 };
 
-const STEPS = [
-  {
-    icon: Building2,
-    title: 'Descubre nuestras propiedades',
-    description: 'Elija su tipo de alojamiento y luego filtre por destino, presupuesto y capacidad.',
-  },
-  {
-    icon: CalendarCheck,
-    title: 'Solicita una reserva',
-    description: 'Elige un horario para la visita y completa tus datos para el contrato.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Completa tu expediente',
-    description: 'Envía tu solicitud de alquiler y nuestro equipo revisará tu expediente.',
-  },
-  {
-    icon: KeyRound,
-    title: 'Mudaos.',
-    description: 'Cuando validemos tu expediente, podrás recoger las llaves de tu nueva vivienda.',
-  },
+const steps = [
+  { icon: Search, title: 'Encuentra tu vivienda', description: 'Filtra por ciudad, tipo de vivienda, presupuesto y dormitorios.' },
+  { icon: CalendarDays, title: 'Solicita una visita', description: 'Elige una fecha y consulta el importe de la reserva antes de enviar tu solicitud.' },
+  { icon: FileText, title: 'Completa tu expediente', description: 'Envía tus datos para que el equipo pueda revisar la solicitud y confirmar los siguientes pasos.' },
+  { icon: KeyRound, title: 'Organiza tu mudanza', description: 'Una vez firmado el contrato con el arrendador, acuerda la entrega de llaves.' },
 ];
 
 export default async function HomePage() {
-  const featuredProperties = await getFeaturedProperties();
+  const [properties, cities] = await Promise.all([getFeaturedProperties(), getAvailableCities()]);
 
   return (
     <>
-      <section className="brand-hero relative isolate overflow-hidden bg-ink-950">
-        <div className="container-app grid max-w-6xl items-center gap-7 pb-14 pt-10 sm:gap-10 sm:pb-20 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:pb-24 lg:pt-20">
-          <div>
-            <h1 className="max-w-xl text-[clamp(2.5rem,6vw,4.75rem)] font-extrabold leading-[0.98] tracking-[-0.065em] text-white">
-              Encuentre su próximo alojamiento en España
-            </h1>
-            <p className="mt-5 max-w-md text-base font-semibold text-canal-100 sm:text-lg">
-              Alquila un apartamento en la ciudad que más te convenga.
+      <section className="relative isolate overflow-hidden bg-ink-900 text-white">
+        <Image src="/mediterranean-hero.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[58%_54%]" />
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-ink-950/95 via-ink-950/65 to-ink-950/15" />
+        <div className="container-app pb-24 pt-16 sm:pb-32 sm:pt-24 lg:pb-36 lg:pt-28">
+          <div className="animate-fade-up">
+            <p className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.21em] text-canal-200">
+              <span className="h-px w-8 bg-canal-400" aria-hidden /> Alquiler de viviendas en España
             </p>
-          </div>
-          <HeroSearchBar />
-        </div>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-5 bg-white [clip-path:polygon(0_100%,100%_0,100%_100%)] sm:h-9" />
-      </section>
-
-      <FeaturedProperties properties={featuredProperties} />
-
-      <div className="container-app">
-        <div className="canal-divider" />
-      </div>
-
-      {/* COMMENT ÇA MARCHE */}
-      <section className="py-16 sm:py-20">
-        <div className="container-app">
-          <FadeIn>
-            <SectionHeading
-              eyebrow="Proceso"
-              title="Cómo funciona"
-              description="Te acompañamos desde la búsqueda hasta la mudanza."
-              align="center"
-              className="mx-auto"
-            />
-          </FadeIn>
-
-          <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {STEPS.map((step, i) => (
-              <FadeIn key={step.title} delay={i * 0.08} className="h-full">
-                <div className="relative flex h-full flex-col rounded-2xl border border-ink-100 bg-white p-6 shadow-soft">
-                  <span className="text-eyebrow text-ink-300">Paso {i + 1}</span>
-                  <div className="mt-3 flex h-11 w-11 items-center justify-center rounded-xl bg-canal-50 text-canal-700">
-                    <step.icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-base font-bold text-ink-900">{step.title}</h3>
-                  <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-500">{step.description}</p>
-                </div>
-              </FadeIn>
-            ))}
-          </div>
-
-          <FadeIn delay={0.3} className="mt-10 text-center">
-            <Link href="/comment-ca-marche">
-              <Button variant="ghost">
-                Más información sobre nuestro proceso
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+            <h1 className="max-w-3xl text-[clamp(2.8rem,6.6vw,6.5rem)] font-medium leading-[1.02] tracking-[-0.045em]">
+              Tu próximo hogar,<br /><em className="font-normal text-canal-200">en España.</em>
+            </h1>
+            <p className="mt-6 max-w-lg text-base leading-relaxed text-white sm:text-lg">Encuentra una vivienda a tu medida y solicita una visita desde su ficha.</p>
+            <Link href="#viviendas" className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/60 px-5 text-sm font-bold transition-colors hover:bg-white hover:text-ink-900">
+              Explorar viviendas <ArrowDown size={16} aria-hidden />
             </Link>
-          </FadeIn>
-        </div>
-      </section>
-
-      <section className="border-y border-ink-100 bg-sand-100/60 py-16 sm:py-20">
-        <div className="container-app">
-          <FadeIn>
-            <SectionHeading title="Testimonios de clientes" />
-          </FadeIn>
-          <div className="mt-9 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-5 [scrollbar-width:thin]">
-            {TESTIMONIALS.map((testimonial, index) => (
-              <article
-                key={index}
-                className="flex min-h-64 w-[85vw] max-w-sm shrink-0 snap-start flex-col rounded-2xl border border-ink-100 bg-white p-6 shadow-soft sm:w-80"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <Quote className="h-7 w-7 text-canal-600" aria-hidden="true" />
-                  <div className="flex gap-0.5 text-amber-400" aria-label="5 de 5 estrellas">
-                    {[1, 2, 3, 4, 5].map((star) => <Star key={star} className="h-3.5 w-3.5 fill-current" />)}
-                  </div>
-                </div>
-                <blockquote className="mt-5 flex-1 text-sm leading-relaxed text-ink-600">
-                  “{testimonial.quote}”
-                </blockquote>
-                <p className="mt-5 border-t border-ink-100 pt-4 text-xs font-semibold tracking-wide text-ink-400">
-                  {testimonial.name}
-                </p>
-              </article>
-            ))}
           </div>
         </div>
       </section>
-
-      {/* CTA FINAL */}
-      <section className="pb-20">
+      <div className="container-app relative z-10 -mt-9 sm:-mt-12">
+        <HeroSearchBar cities={cities} />
+      </div>
+      <FeaturedProperties properties={properties} />
+      <section className="border-y border-sand-200 bg-white py-14 sm:py-24">
         <div className="container-app">
           <FadeIn>
-            <div className="brand-hero relative isolate overflow-hidden rounded-3xl bg-ink-950 px-6 py-14 text-center sm:px-16">
-              <h2 className="text-display-sm font-extrabold text-white sm:text-display-md">
-                ¿Listo para descubrir su próximo destino?
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sand-200">
-                Recorre nuestros anuncios verificados y solicita una reserva en cuestión de minutos.
-              </p>
-              <Link href="/appartements" className="mt-7 inline-block">
-                <Button size="lg">
-                  Ver viviendas disponibles
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
+            <div className="flex flex-wrap items-end justify-between gap-5">
+              <h2 className="text-display-sm sm:text-display-md">Cómo alquilar una vivienda</h2>
+              <Link href="/comment-ca-marche" className="inline-flex min-h-11 items-center gap-2 font-bold text-canal-700 hover:underline">Ver el proceso completo <ArrowRight size={16} aria-hidden /></Link>
             </div>
           </FadeIn>
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map(({ icon: Icon, title, description }, index) => (
+              <li key={title}>
+                <FadeIn delay={index * 0.05} className="h-full">
+                  <div className="h-full rounded-2xl border border-sand-200 bg-sand-100 p-6">
+                    <Icon className="mb-5 text-canal-600" size={25} aria-hidden />
+                    <h3 className="font-display text-xl font-semibold">{title}</h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-600">{description}</p>
+                  </div>
+                </FadeIn>
+              </li>
+            ))}
+          </ol>
+          <Link href="/conditions-generales" className="mt-8 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-canal-700 underline underline-offset-4">
+            Consultar las condiciones de reserva <ArrowRight size={16} aria-hidden />
+          </Link>
         </div>
       </section>
     </>

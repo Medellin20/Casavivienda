@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: 'Condiciones generales' };
 
 export default function ConditionsGeneralesPage() {
   return (
-    <LegalPage title="Condiciones generales de utilización" updatedAt="21 août 2026">
+    <LegalPage title="Condiciones generales de utilización" updatedAt="21 de agosto de 2026">
       <h2>Objeto</h2>
       <p>
         Estas condiciones generales regulan el uso del sitio web de Casavivienda y sus servicios de intermediación para el alquiler de apartamentos en España.
@@ -13,12 +13,12 @@ export default function ConditionsGeneralesPage() {
 
       <h2>Reservas</h2>
       <p>
-        El envío de la solicitud de reserva es gratuito. El horario de la visita está sujeto a la confirmación de Casavivienda. Los gastos de reserva se abonan antes de la visita.
+        El envío de la solicitud de reserva es gratuito. Los gastos de reserva equivalen a dos tercios del alquiler mensual y se muestran en la ficha y en el formulario correspondiente. Se abonan antes de la visita. Casavivienda debe confirmar el horario solicitado.
       </p>
 
       <h2>Solicitudes de alquiler</h2>
       <p>
-        El envío de una solicitud de alquiler no es una aceptación definitiva y no requiere ningún pago en el sitio. Casavivienda examina el expediente, comunica su decisión y organiza los siguientes pasos directamente con el cliente.
+        Puedes enviar el expediente de alquiler sin realizar un pago en ese momento. La recepción del expediente no implica la aceptación de la solicitud. Casavivienda revisa los datos y comunica los siguientes pasos. Si se ofrecen instrucciones de pago, puedes consultarlas en la pantalla de confirmación.
       </p>
 
       <h2>Responsabilidad</h2>

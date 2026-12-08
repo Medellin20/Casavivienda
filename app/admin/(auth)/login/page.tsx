@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { AdminLoginForm } from '@/components/admin/login-form';
 
-export const metadata: Metadata = { title: 'Conexión administrador' };
+export const metadata: Metadata = { title: 'Acceso al panel de administración' };
 
 export default function AdminLoginPage() {
   return (
@@ -20,7 +20,7 @@ export default function AdminLoginPage() {
           </div>
           <h1 className="mt-4 text-center text-lg font-bold text-white">Panel de administración</h1>
           <p className="mt-1 text-center text-sm text-sand-400">
-            Inicie sesión para gestionar los anuncios y las carpetas de clientes.
+            Inicie sesión para gestionar los anuncios y los expedientes de clientes.
           </p>
 
           <div className="mt-6">

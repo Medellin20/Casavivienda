@@ -36,14 +36,14 @@ export function DeclareTransferForm({ guaranteePaymentId }: { guaranteePaymentId
         </div>
         <div>
           <Label htmlFor="bankName">Banco emisor</Label>
-          <Input id="bankName" name="bankName" placeholder="Ex : ING, BNP Paribas..." required />
+          <Input id="bankName" name="bankName" placeholder="Ej.: ING, BNP Paribas" required />
           <FieldError message={state.fieldErrors?.bankName?.[0]} />
         </div>
       </div>
 
       <div>
         <Label htmlFor="reference">Referencia utilizada</Label>
-        <Input id="reference" name="reference" placeholder="Ex : GUARANTEE-REN-000123" required />
+        <Input id="reference" name="reference" placeholder="Ej.: GUARANTEE-REN-000123" required />
         <FieldError message={state.fieldErrors?.reference?.[0]} />
       </div>
 

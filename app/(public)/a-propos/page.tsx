@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import { ShieldCheck, MapPinned, Users, Clock } from 'lucide-react';
 import { FadeIn } from '@/components/ui/fade-in';
 import { SectionHeading } from '@/components/ui/section-heading';
@@ -11,8 +13,8 @@ export const metadata: Metadata = {
 const VALUES = [
   {
     icon: ShieldCheck,
-    title: 'Confianza',
-    description: 'Cada anuncio es verificado por nuestro equipo antes de su publicación.',
+    title: 'Información clara',
+    description: 'Consulta las características del anuncio y los gastos de reserva antes de enviar tu solicitud.',
   },
   {
     icon: MapPinned,
@@ -26,8 +28,8 @@ const VALUES = [
   },
   {
     icon: Clock,
-    title: 'Reactividad',
-    description: 'Tiempos de respuesta rápidos para no perder el alojamiento adecuado.',
+    title: 'Seguimiento',
+    description: 'Consulta el estado de tus solicitudes desde Mi cuenta.',
   },
 ];
 
@@ -39,7 +41,7 @@ export default function AProposPage() {
           <FadeIn>
             <span className="text-eyebrow uppercase text-sand-300">Nuestra agencia</span>
             <h1 className="mt-3 max-w-2xl text-display-md font-extrabold text-white sm:text-display-lg">
-              Su socio para alquilar en España
+              Casavivienda, alquiler en España
             </h1>
             <p className="mt-4 max-w-xl text-sand-200">
               Casavivienda acompaña a los particulares, profesionales y expatriados en su búsqueda de un alojamiento para alquilar en España.
@@ -56,11 +58,15 @@ export default function AProposPage() {
               title="Simplificar el alquiler de apartamentos en España"
             />
             <p className="mt-4 leading-relaxed text-ink-500">
-              El mercado de alquiler español puede ser complejo cuando llegas al país. Casavivienda ofrece anuncios verificados, organiza visitas y sigue cada reserva, desde la primera solicitud hasta la entrega de las llaves.
+              Casavivienda publica viviendas, recibe solicitudes de visita y acompaña el proceso de reserva. El contrato de alquiler se firma con el arrendador.
             </p>
             <p className="mt-4 leading-relaxed text-ink-500">
-              Trabajamos con propietarios y administradores en Madrid, Barcelona, Valencia, Sevilla, Málaga y Alicante para ofrecer alojamiento que responda a diferentes necesidades.
+              Puedes escribir a nuestro equipo para consultar una vivienda o hacer el seguimiento de tu solicitud.
             </p>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-canal-700">
+              <a href={`mailto:${CONTACT_EMAIL}`} className="break-all underline">{CONTACT_EMAIL}</a>
+              <Link href="/mentions-legales" className="underline">Aviso legal</Link>
+            </div>
           </FadeIn>
         </div>
       </section>

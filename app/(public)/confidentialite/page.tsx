@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Política de privacidad' };
 
 export default function ConfidentialitePage() {
   return (
-    <LegalPage title="Política de privacidad" updatedAt="21 août 2026">
+    <LegalPage title="Política de privacidad" updatedAt="21 de agosto de 2026">
       <h2>Datos recogidos</h2>
       <p>
         En el marco de sus solicitudes de reserva, alquiler o contacto, recopilamos su nombre, apellidos, dirección de correo electrónico, número de teléfono y, en su caso, su profesión, ingresos mensuales estimados y la información adicional que nos comunica. Para la reserva, también recopilamos su domicilio actual, la fecha de entrada deseada, la duración del alquiler y el número de ocupantes.

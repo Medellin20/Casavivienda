@@ -251,7 +251,7 @@ export function ViewingRequestForm({
 
             <div>
               <Label htmlFor="email">
-                E-mail</Label>
+                Correo electrónico</Label>
 
               <Input
                 id="email"
@@ -380,7 +380,7 @@ export function ViewingRequestForm({
               />
 
               <Row
-                label="E-mail"
+                label="Correo electrónico"
                 value={
                   values.email || '—'
                 }
@@ -399,7 +399,7 @@ export function ViewingRequestForm({
             </div>
 
             <p className="rounded-xl bg-canal-50 p-4 text-sm leading-relaxed text-ink-600">
-              El importe de la reserva es de {formatPrice(reservationFee)} (dos tercios del alquiler mensual) y se abona antes de la visita. Se reembolsan íntegramente si la vivienda no le conviene después de la visita.
+              El importe de la reserva es de {formatPrice(reservationFee)} (dos tercios del alquiler mensual) y se abona antes de la visita. Si la vivienda no te conviene después de visitarla, puedes solicitar el reembolso íntegro.
             </p>
           </div>
         )}

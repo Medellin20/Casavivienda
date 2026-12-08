@@ -1,15 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Open_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Toaster } from 'sonner';
 import './globals.css';
 import { getSiteUrl } from '@/lib/utils/site-url';
 
-const openSans = Open_Sans({
-  subsets: ['latin'],
-  variable: '--font-open-sans',
-  display: 'swap',
-  weight: ['300', '400', '500', '600', '700', '800'],
-});
+const manrope = localFont({ src: './fonts/manrope.woff2', variable: '--font-manrope', display: 'swap', weight: '400 800' });
+const playfair = localFont({ src: './fonts/playfair-display.woff2', variable: '--font-playfair', display: 'swap', weight: '400 700' });
 
 const siteUrl = getSiteUrl();
 
@@ -17,6 +13,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: '#142B35',
 };
 
 export const metadata: Metadata = {
@@ -40,13 +37,14 @@ export const metadata: Metadata = {
     siteName: 'Casavivienda',
     title: 'Casavivienda — Alquiler de apartamentos en España',
     description:
-      'Busque, visite y reserve su próximo alojamiento en España.',
+      'Busca, visita y reserva tu próximo alojamiento en España.',
     url: siteUrl,
   },
   twitter: {
     card: 'summary_large_image',
+    images: ['/mediterranean-hero.webp'],
     title: 'Casavivienda — Alquiler de apartamentos en España',
-    description: 'Encuentre su próximo alojamiento en España.',
+    description: 'Encuentra tu próximo alojamiento en España.',
   },
   robots: {
     index: true,
@@ -56,7 +54,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={openSans.variable}>
+    <html lang="es" className={`${manrope.variable} ${playfair.variable}`}>
       <body className="font-sans">
         {children}
         <Toaster
@@ -64,7 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           richColors
           toastOptions={{
             style: {
-              fontFamily: 'var(--font-open-sans)',
+              fontFamily: 'var(--font-manrope)',
             },
           }}
         />

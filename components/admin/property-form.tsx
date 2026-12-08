@@ -54,6 +54,8 @@ const steps: { title: string; fields: Field[] }[] = [
 ];
 
 type Photo = { id: string; preview: string; file?: File; uploaded?: boolean };
+type FormValues = Partial<Record<keyof PropertyInput, string | boolean | number>>;
+const draftKey = 'casavivienda:new-property-draft';
 const priceFormat = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, useGrouping: 'always' });
 const fileTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -80,7 +82,7 @@ export function PropertyForm({ property, initialPhotos = [] }: {
 }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [values, setValues] = useState<Partial<Record<keyof PropertyInput, string | boolean | number>>>(() => {
+  const [values, setValues] = useState<FormValues>(() => {
     const entries = steps.flatMap(({ fields }) => fields).flatMap(({ key }) => {
       const value = property?.[key];
       const options = propertyOptions[key as keyof typeof propertyOptions];
@@ -89,6 +91,9 @@ export function PropertyForm({ property, initialPhotos = [] }: {
     });
     return Object.fromEntries(entries);
   });
+  const [ready, setReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftStorageFailed, setDraftStorageFailed] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [photos, setPhotos] = useState<Photo[]>(() => [...initialPhotos].sort((a, b) => a.position - b.position)
     .map(({ id, url }) => ({ id, preview: url })));
@@ -106,6 +111,46 @@ export function PropertyForm({ property, initialPhotos = [] }: {
   const lastStep = steps.length - 1;
 
   useEffect(() => {
+    if (!property) {
+      try {
+        const stored = sessionStorage.getItem(draftKey);
+        if (stored) {
+          const draft = JSON.parse(stored) as { values: FormValues; step: number };
+          setValues(draft.values);
+          setStep(Number.isInteger(draft.step) && draft.step >= 0 && draft.step <= lastStep ? draft.step : 0);
+          setDraftRestored(true);
+        }
+      } catch {
+        setDraftStorageFailed(true);
+      }
+    }
+    setReady(true);
+  }, [property, lastStep]);
+
+  const hasUnsavedFiles = photos.some(({ file }) => Boolean(file));
+  useEffect(() => {
+    if (!hasUnsavedFiles && !draftStorageFailed) return;
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [hasUnsavedFiles, draftStorageFailed]);
+
+  useEffect(() => {
+    function preventOpeningDroppedFiles(event: DragEvent) {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    }
+    window.addEventListener('dragover', preventOpeningDroppedFiles);
+    window.addEventListener('drop', preventOpeningDroppedFiles);
+    return () => {
+      window.removeEventListener('dragover', preventOpeningDroppedFiles);
+      window.removeEventListener('drop', preventOpeningDroppedFiles);
+    };
+  }, []);
+
+  useEffect(() => {
     if (focusStep.current) {
       stepHeading.current?.focus();
       focusStep.current = false;
@@ -117,14 +162,27 @@ export function PropertyForm({ property, initialPhotos = [] }: {
     return () => { objectUrls.forEach((url) => URL.revokeObjectURL(url)); };
   }, []);
 
+  function storeDraft(nextValues: FormValues, nextStep: number) {
+    if (property) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify({ values: nextValues, step: nextStep }));
+      setDraftStorageFailed(false);
+    } catch {
+      setDraftStorageFailed(true);
+    }
+  }
+
   function changeStep(index: number) {
-    if (saving.current || index === step) return;
+    if (saving.current || index === step || index < 0 || index > lastStep) return;
     focusStep.current = true;
+    storeDraft(values, index);
     setStep(index);
   }
 
   function setField(key: keyof PropertyInput, value: string | boolean) {
-    setValues((current) => ({ ...current, [key]: value }));
+    const nextValues = { ...values, [key]: value };
+    storeDraft(nextValues, step);
+    setValues(nextValues);
     setErrors((current) => ({ ...current, [key]: '' }));
   }
 
@@ -200,9 +258,15 @@ export function PropertyForm({ property, initialPhotos = [] }: {
         toast.error(result.message);
         return;
       }
+      if (!property) {
+        try {
+          sessionStorage.removeItem(draftKey);
+        } catch {
+          // Browser storage may be unavailable even though the listing was saved.
+        }
+      }
       toast.success(result.message);
       router.push('/admin/appartements');
-      router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el anuncio.');
     } finally {
@@ -213,6 +277,8 @@ export function PropertyForm({ property, initialPhotos = [] }: {
 
   return (
     <form noValidate onSubmit={submit} aria-busy={working} className="rounded-2xl border border-ink-100 bg-white p-4 sm:p-6">
+      {draftRestored && <p role="status" className="mb-4 text-sm text-ink-600">Se han recuperado los datos de tu borrador. Si habías seleccionado fotos, vuelve a añadirlas.</p>}
+      <fieldset disabled={!ready || working} className="min-w-0">
       <nav aria-label="Pasos del anuncio" className="mb-5">
         <ol className="flex flex-wrap gap-2">
           {steps.map(({ title }, index) => (
@@ -346,6 +412,7 @@ export function PropertyForm({ property, initialPhotos = [] }: {
           </>
         )}
       </div>
+      </fieldset>
       {working && <p role="status" className="mt-3 text-sm text-ink-600">Guardando…</p>}
     </form>
   );

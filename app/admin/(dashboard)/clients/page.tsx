@@ -43,10 +43,10 @@ export default async function AdminClientsPage({ searchParams }: { searchParams:
               <thead className="border-b border-ink-100 bg-sand-100/50 text-left text-xs font-semibold uppercase tracking-wide text-ink-400">
                 <tr>
                   <th className="px-4 py-3">Nombre</th>
-                  <th className="px-4 py-3">E-mail</th>
+                  <th className="px-4 py-3">Correo electrónico</th>
                   <th className="px-4 py-3">Teléfono</th>
                   <th className="px-4 py-3">Ocupación</th>
-                  <th className="px-4 py-3">Inscribe el</th>
+                  <th className="px-4 py-3">Fecha de alta</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
@@ -71,7 +71,7 @@ export default async function AdminClientsPage({ searchParams }: { searchParams:
                 <p className="mt-0.5 break-all text-sm text-ink-500">{client.email}</p>
                 {client.phone && <p className="text-sm text-ink-500">{client.phone}</p>}
                 {client.profession && <p className="mt-1 text-xs text-ink-400">Profesión {client.profession}</p>}
-                <p className="mt-1 text-xs text-ink-400">Inscribe el {formatDateTime(client.created_at)}</p>
+                <p className="mt-1 text-xs text-ink-400">Alta: {formatDateTime(client.created_at)}</p>
               </div>
             ))}
           </div>

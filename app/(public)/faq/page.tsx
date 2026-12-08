@@ -3,7 +3,7 @@ import { Accordion } from '@/components/shared/accordion';
 import { FadeIn } from '@/components/ui/fade-in';
 
 export const metadata: Metadata = {
-  title: 'FAQ',
+  title: 'Preguntas frecuentes',
   description: 'Preguntas frecuentes sobre reservas, solicitudes de alquiler, garantías y reembolsos en Casavivienda.',
 };
 
@@ -14,17 +14,17 @@ const CATEGORIES = [
       {
         question: '¿Cómo solicitar una reserva?',
         answer:
-          'Desde la ficha de la vivienda, elija un horario para la visita, complete sus datos para el contrato y envíe la solicitud de reserva. Nuestro equipo se pondrá en contacto con usted para confirmar la cita.',
+          'Desde la ficha de la vivienda, elige un horario, completa tus datos y envía la solicitud de reserva. El equipo debe confirmar la cita.',
       },
       {
         question: '¿Tengo que pagar para enviar una solicitud?',
         answer:
-          'Después del envío de su solicitud, se muestran los datos bancarios y su referencia de transferencia. Los gastos de reserva se pagan antes de la cita y se le reembolsará si el interior del alojamiento no corresponde a lo que se le ha presentado.',
+          'Enviar la solicitud es gratis. Los gastos de reserva se indican antes del envío y se pagan antes de la visita. Consulta el formulario para conocer el importe y las condiciones de reembolso. Tras el envío, podrás consultar las instrucciones de pago disponibles.',
       },
       {
         question: '¿Puedo modificar mi solicitud?',
         answer:
-          'Sí, póngase en contacto con nuestro equipo a través del formulario de contacto indicando su referencia; le ofreceremos la mejor opción disponible.',
+          'Sí. Escribe al equipo desde el formulario de contacto e indica tu referencia.',
       },
     ],
   },
@@ -34,12 +34,12 @@ const CATEGORIES = [
       {
         question: '¿Qué pasa después de enviar mi solicitud de alquiler?',
         answer:
-          'Nuestro equipo examina su expediente (profesión, ingresos y duración deseada), le comunica su decisión y organiza la continuación.',
+          'El equipo revisa tu expediente y te comunica su decisión y los siguientes pasos.',
       },
       {
         question: '¿Qué documentos tengo que entregar?',
         answer:
-          'Dependiendo de la vivienda, se puede solicitar un documento de identidad, una prueba de ingresos y una carta de recomendación o de garantía al finalizar su expediente.',
+          'Dependiendo de la vivienda, se puede solicitar un documento de identidad, una prueba de ingresos y una carta de recomendación o de garantía al completar tu expediente.',
       },
     ],
   },
@@ -64,7 +64,7 @@ export default function FaqPage() {
           Preguntas frecuentes
         </h1>
         <p className="mt-3 max-w-xl text-ink-500">
-          Todo lo que necesita saber para solicitar un alojamiento o reservar su próxima estancia.
+          Resuelve tus dudas sobre las visitas, las reservas y el expediente de alquiler.
         </p>
       </FadeIn>
 

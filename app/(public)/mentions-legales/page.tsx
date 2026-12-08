@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: 'Aviso legal' };
 
 export default function MentionsLegalesPage() {
   return (
-    <LegalPage title="Aviso legal" updatedAt="7 septembre 2026">
-      <h2>Editor del sitio</h2>
-      <p>Casavivienda ofrece servicios de alquiler de apartamentos en España.</p>
+    <LegalPage title="Aviso legal" updatedAt="7 de septiembre de 2026">
+      <h2>Titular del sitio</h2>
+      <p>Casavivienda ofrece servicios de intermediación para el alquiler de viviendas en España.</p>
 
       <h2>Propiedad intelectual</h2>
       <p>
@@ -21,9 +21,9 @@ export default function MentionsLegalesPage() {
       </p>
 
       <h2>Contacto</h2>
-      <p>Para cualquier pregunta sobre estas menciones legales, escriba a <a href={`mailto:${CONTACT_EMAIL}`} className="break-all underline">{CONTACT_EMAIL}</a>.</p>
+      <p>Si tienes preguntas sobre este aviso legal, escribe a <a href={`mailto:${CONTACT_EMAIL}`} className="break-all underline">{CONTACT_EMAIL}</a>.</p>
       <h2 id="fotocredits">Créditos fotográficos</h2>
-      <p>Fotos de ciudades de Wikimedia Commons, redimensionadas y redimensionadas.</p>
+      <p>Las fotografías de ciudades proceden de Wikimedia Commons y se han redimensionado. La imagen de portada es una ilustración generada para Casavivienda.</p>
       <ul>
         <li>Madrid · <a href="https://commons.wikimedia.org/wiki/File:Madrid_-_Sky_Bar_360%C2%BA_(Hotel_Riu_Plaza_Espa%C3%B1a),_vistas_19.jpg">Zarateman</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a></li>
         <li>Barcelona · <a href="https://commons.wikimedia.org/wiki/File:Evening_light_over_Barcelona.jpg">M McBey</a> · <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a></li>

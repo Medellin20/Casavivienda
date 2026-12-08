@@ -5,7 +5,7 @@ import { SectionHeading } from '@/components/ui/section-heading';
 
 export const metadata: Metadata = {
   title: 'Cómo funciona',
-  description: 'Descubra cómo encontrar y reservar su apartamento en España con Casavivienda.',
+  description: 'Descubre cómo encontrar y reservar tu vivienda en España con Casavivienda.',
 };
 
 const STEPS = [
@@ -13,36 +13,36 @@ const STEPS = [
     icon: Search,
     title: 'Busca una vivienda',
     description:
-      'Filtra nuestro catálogo por ciudad, presupuesto, número de habitaciones y tipo de alojamiento para encontrar los anuncios que le correspondan.',
+      'Filtra nuestro catálogo por ciudad, presupuesto, número de dormitorios y tipo de vivienda.',
   },
   {
     icon: Building2,
-    title: 'Elija un apartamento',
+    title: 'Elige una vivienda',
     description:
-      'Consulte las fotos, la descripción detallada, las instalaciones y la localización aproximada de cada alojamiento.',
+      'Consulta las fotos, las características, la ubicación y los gastos indicados en la ficha.',
   },
   {
     icon: CalendarClock,
-    title: 'Solicite una reserva',
+    title: 'Solicita una visita',
     description:
-      'Seleccione un horario para la visita y complete los datos para el contrato de alquiler.',
+      'Elige un horario y completa tus datos. El envío es gratuito y el horario requiere confirmación.',
   },
   {
     icon: PenTool,
-    title: 'Realizar los trámites',
+    title: 'Completa el expediente',
     description:
-      'Complete su expediente con su profesión, sus ingresos, el tiempo de alquiler deseado y el número de ocupantes.',
+      'Indica tu profesión, tus ingresos, la duración deseada del alquiler y cuántas personas vivirán en la vivienda.',
   },
   {
     icon: FileCheck2,
     title: 'Reserva la vivienda',
     description:
-      'Una vez que su expediente ha sido examinado y aceptado por nuestro equipo, su solicitud de reserva se valida.',
+      'El equipo revisa tu expediente y te comunica el estado de la reserva.',
   },
   {
     icon: KeyRound,
-    title: 'Mudaos.',
-    description: 'Después de la validación de su expediente, la agencia organiza las formalidades y la entrega de las llaves.',
+    title: 'Organiza la mudanza',
+    description: 'Una vez firmado el contrato con el arrendador, acuerda la entrega de las llaves.',
   },
 ];
 
@@ -53,7 +53,7 @@ export default function CommentCaMarchePage() {
         <SectionHeading
           eyebrow="Nuestro proceso"
           title="Cómo funciona"
-          description="Desde la primera búsqueda hasta la entrega de las llaves, aquí es cómo se desarrolla su recorrido con Casavivienda."
+          description="Desde la búsqueda hasta la entrega de las llaves."
         />
       </FadeIn>
 

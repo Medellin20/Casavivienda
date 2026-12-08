@@ -84,7 +84,7 @@ export default async function AdminReservationsPage({ searchParams }: { searchPa
 
               <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-ink-600 sm:grid-cols-2 lg:grid-cols-4">
                 <p><span className="text-ink-400">Cliente: </span>{reservation.clients?.first_name} {reservation.clients?.last_name}</p>
-                <p className="break-all"><span className="text-ink-400">E-mail: </span>{reservation.clients?.email}</p>
+                <p className="break-all"><span className="text-ink-400">Correo electrónico: </span>{reservation.clients?.email}</p>
                 <p><span className="text-ink-400">Entrada: </span>{formatDate(reservation.desired_move_in_date)}</p>
                 <p><span className="text-ink-400">Duración: </span>{reservation.duration_months} meses · {reservation.occupants_count} ocupantes</p>
                 <p><span className="text-ink-400">Animales de compañía: </span>{reservation.has_pets ? 'Sí' : 'No'}</p>

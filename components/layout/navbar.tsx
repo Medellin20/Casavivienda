@@ -1,192 +1,79 @@
 'use client';
 
-import { BrandLogo } from '@/components/shared/brand-logo';
-import * as React from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  Building2,
-  CircleHelp,
-  Home,
-  Info,
-  Mail,
-  Menu,
-  Search,
-  User,
-  Workflow,
-  X,
-} from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Menu, UserRound, X } from 'lucide-react';
+import { BrandLogo } from '@/components/shared/brand-logo';
 import { cn } from '@/lib/utils/cn';
-import { Button } from '@/components/ui/button';
 
-const NAV_LINKS = [
-  { href: '/', label: 'Inicio', icon: Home },
-  { href: '/appartements', label: 'Nuestras viviendas', icon: Building2 },
-  { href: '/comment-ca-marche', label: 'Cómo funciona', icon: Workflow },
-  { href: '/a-propos', label: 'Quiénes somos', icon: Info },
-  { href: '/contact', label: 'Contacto', icon: Mail },
+const links = [
+  { href: '/', label: 'Inicio' },
+  { href: '/appartements', label: 'Viviendas' },
+  { href: '/comment-ca-marche', label: 'Cómo funciona' },
+  { href: '/a-propos', label: 'Quiénes somos' },
+  { href: '/contact', label: 'Contacto' },
+  { href: '/faq', label: 'Preguntas frecuentes' },
 ];
 
-function isActivePath(pathname: string, href: string) {
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-}
-
 export function Navbar() {
-  const [scrolled, setScrolled] = React.useState(false);
-  const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [tabletOpen, setTabletOpen] = React.useState(false);
-  const tabletMenuRef = React.useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+  const reducedMotion = useReducedMotion();
+  const active = (href: string) => pathname === href || (href === '/appartements' && pathname.startsWith('/appartements/'));
 
-  React.useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  useEffect(() => setOpen(false), [pathname]);
 
-  React.useEffect(() => {
-    setMobileOpen(false);
-    setTabletOpen(false);
-  }, [pathname]);
-
-  React.useEffect(() => {
-    if (!mobileOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && setMobileOpen(false);
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mobileOpen]);
-
-  React.useEffect(() => {
-    if (!tabletOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!tabletMenuRef.current?.contains(event.target as Node)) setTabletOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => event.key === 'Escape' && setTabletOpen(false);
-    document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [tabletOpen]);
+  useEffect(() => {
+    if (!open) return;
+    function onEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      setOpen(false);
+      toggle.current?.focus();
+    }
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [open]);
 
   return (
-    <header
-      className={cn(
-        'brand-accent sticky top-0 z-50 w-full transition-all duration-300',
-        scrolled
-          ? 'bg-white/90 shadow-soft backdrop-blur-md'
-          : 'bg-white/70 backdrop-blur-sm'
-      )}
-    >
-      <nav className="container-app flex h-[4.5rem] items-center justify-between sm:h-[5.5rem]">
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          <BrandLogo priority className="w-36 sm:w-44" />
-        </Link>
-
-        <div className="hidden items-center gap-2 md:flex">
-          <Link
-            href="/mon-compte"
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-ink-500 transition-colors hover:text-ink-900"
-          >
-            <User className="h-4 w-4" />
-            Mi cuenta
-          </Link>
-          <Link href="/appartements">
-            <Button size="md">
-              <Search className="h-4 w-4" />
-              Ver nuestras viviendas
-            </Button>
-          </Link>
-          <div ref={tabletMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setTabletOpen((open) => !open)}
-              aria-expanded={tabletOpen}
-              aria-controls="main-dropdown-menu"
-              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-ink-200 bg-white px-3.5 py-2 text-sm font-semibold text-ink-700 hover:bg-sand-100"
-            >
-              <Menu className="h-4.5 w-4.5" /> Menú
-            </button>
-            <AnimatePresence>
-              {tabletOpen && (
-                <motion.div id="main-dropdown-menu" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-ink-100 bg-white p-2 shadow-lifted">
-                  {NAV_LINKS.map((link) => (
-                    <Link key={link.href} href={link.href} className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-sand-100', isActivePath(pathname, link.href) ? 'bg-sand-100 text-ink-900' : 'text-ink-600')}>
-                      <link.icon className="h-4.5 w-4.5 text-canal-600" /> {link.label}
-                    </Link>
-                  ))}
-                  <Link href="/faq" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-600 hover:bg-sand-100"><CircleHelp className="h-4.5 w-4.5 text-canal-600" /> Preguntas frecuentes</Link>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+    <header className="sticky top-0 z-50 border-b border-ink-100 bg-white/95 backdrop-blur-md">
+      <nav aria-label="Navegación principal" className="container-app flex min-h-[4.5rem] items-center justify-between gap-4 py-2">
+        <Link href="/" onClick={() => setOpen(false)}><BrandLogo priority /></Link>
+        <div className="hidden items-center gap-5 lg:flex xl:gap-7">
+          {links.map(({ href, label }) => (
+            <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
+              className={cn('py-3 text-sm font-bold hover:text-canal-700', active(href) ? 'text-canal-700 underline decoration-canal-400 decoration-2 underline-offset-8' : 'text-ink-700')}>
+              {label}
+            </Link>
+          ))}
         </div>
-
-        <div className="flex items-center gap-1.5 md:hidden">
-          <button
-            onClick={() => setMobileOpen((open) => !open)}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-ink-700 hover:bg-sand-100"
-            aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        <div className="flex items-center gap-2">
+          <Link href="/mon-compte" aria-label="Mi cuenta" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-ink-200 px-3 text-sm font-bold hover:bg-sand-100 sm:px-4">
+            <UserRound size={17} aria-hidden /><span className="hidden sm:inline">Mi cuenta</span>
+          </Link>
+          <button ref={toggle} type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="public-navigation-mobile"
+            aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="grid h-11 w-11 place-items-center rounded-full bg-ink-900 text-white lg:hidden">
+            {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
           </button>
         </div>
       </nav>
-
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.2 }}
-              role="menu"
-              aria-label="Navegación principal"
-              className="absolute inset-x-0 top-full z-50 max-h-[calc(100vh-4rem)] overflow-y-auto border-t border-ink-100 bg-white shadow-lifted md:hidden"
-            >
-              <div className="container-app py-3">
-                {NAV_LINKS.map((link, i) => (
-                  <motion.div
-                    key={link.href}
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.02 + i * 0.025 }}
-                  >
-                    <Link
-                      href={link.href}
-                      aria-current={isActivePath(pathname, link.href) ? 'page' : undefined}
-                      className={cn(
-                        'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-                        isActivePath(pathname, link.href)
-                          ? 'bg-sand-100 text-ink-900'
-                          : 'text-ink-600 hover:bg-sand-100'
-                      )}
-                    >
-                      <link.icon className="h-5 w-5" />
-                      {link.label}
-                    </Link>
-                  </motion.div>
-                ))}
-                <Link
-                  href="/faq"
-                  className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-600 hover:bg-sand-100"
-                >
-                  <CircleHelp className="h-5 w-5" />
-                  Preguntas frecuentes
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.nav id="public-navigation-mobile" aria-label="Menú móvil"
+            initial={reducedMotion ? false : { opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: -6 }} transition={{ duration: reducedMotion ? 0 : 0.18 }}
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-auto border-y border-ink-100 bg-white shadow-card lg:hidden">
+            <div className="container-app grid gap-1 py-3">
+              {links.map(({ href, label }) => (
+                <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active(href) ? 'page' : undefined}
+                  className={cn('flex min-h-11 items-center rounded-lg px-4 text-sm font-bold hover:bg-sand-100', active(href) && 'bg-canal-50 text-canal-700')}>
+                  {label}
                 </Link>
-                <Link
-                  href="/mon-compte"
-                  className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-600 hover:bg-sand-100"
-                >
-                  <User className="h-4.5 w-4.5" />
-                  Mi cuenta
-                </Link>
-              </div>
-            </motion.div>
+              ))}
+            </div>
+          </motion.nav>
         )}
       </AnimatePresence>
     </header>

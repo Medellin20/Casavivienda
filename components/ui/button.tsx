@@ -26,21 +26,25 @@ const sizeClasses: Record<ButtonSize, string> = {
   icon: 'h-10 w-10 rounded-full',
 };
 
+export function buttonClasses(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className?: string) {
+  return cn(
+    'inline-flex items-center justify-center font-semibold transition-colors duration-200',
+    'disabled:opacity-50 disabled:cursor-not-allowed',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-700 focus-visible:ring-offset-2',
+    'motion-safe:enabled:active:scale-[0.98]',
+    variantClasses[variant],
+    sizeClasses[size],
+    className,
+  );
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', isLoading, disabled, children, ...props }, ref) => {
     return (
       <button
         ref={ref}
         disabled={disabled || isLoading}
-        className={cn(
-          'inline-flex items-center justify-center font-semibold transition-all duration-200',
-          'disabled:opacity-50 disabled:cursor-not-allowed',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink-700 focus-visible:ring-offset-2',
-          'motion-safe:enabled:active:scale-[0.98]',
-          variantClasses[variant],
-          sizeClasses[size],
-          className
-        )}
+        className={buttonClasses(variant, size, className)}
         {...props}
       >
         {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}

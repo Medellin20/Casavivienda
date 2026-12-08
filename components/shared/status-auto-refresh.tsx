@@ -1,12 +1,16 @@
 'use client';
 
 import * as React from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 
 export function StatusAutoRefresh() {
   const router = useRouter();
+  const pathname = usePathname();
+  const isPropertyForm = /^\/admin\/appartements\/[^/]+\/?$/.test(pathname);
 
   React.useEffect(() => {
+    if (isPropertyForm) return;
+
     const refresh = () => router.refresh();
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') refresh();
@@ -21,7 +25,7 @@ export function StatusAutoRefresh() {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [router]);
+  }, [isPropertyForm, router]);
 
   return null;
 }

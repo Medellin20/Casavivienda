@@ -5,13 +5,13 @@ import { getClientDossierByEmail } from '@/lib/data/dossier';
 import { StatusTimeline } from '@/components/shared/status-timeline';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClasses } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getReservationTimelineSteps, getViewingTimelineSteps } from '@/lib/utils/timeline';
 import { formatDate } from '@/lib/utils/format';
 import { RESERVATION_STATUS_LABELS, VIEWING_STATUS_LABELS } from '@/lib/utils/constants';
 
-export const metadata: Metadata = { title: 'Mi cuenta' };
+export const metadata: Metadata = { robots: { index: false, follow: false }, title: 'Mi cuenta' };
 
 export default async function MonComptePage({ searchParams }: { searchParams: { email?: string } }) {
   const email = searchParams.email?.trim();
@@ -44,12 +44,10 @@ export default async function MonComptePage({ searchParams }: { searchParams: { 
 
         {dossier.reservations.length === 0 ? (
           <EmptyState
-            title="No hay reservaciones por el momento"
-            description="Consulte nuestros anuncios y reserve su próximo alojamiento en España."
+            title="Todavía no tienes solicitudes de alquiler"
+            description="Consulta el catálogo de viviendas en alquiler."
             action={
-              <Link href="/appartements">
-                <Button>Ver apartamentos</Button>
-              </Link>
+              <Link href="/appartements" className={buttonClasses()}>Ver viviendas</Link>
             }
           />
         ) : (
@@ -151,17 +149,17 @@ function EmailLookupScreen({ notFoundEmail }: { notFoundEmail?: string }) {
         </div>
         <h1 className="mt-4 text-center text-xl font-extrabold text-ink-900">Acceder a mi expediente</h1>
         <p className="mt-1.5 text-center text-sm text-ink-500">
-          Introduzca la dirección de correo electrónico utilizada en su solicitud de reserva o alquiler.
+          Introduce el correo electrónico que usaste en tu solicitud de reserva o alquiler.
         </p>
 
         {notFoundEmail && (
           <p className="mt-4 rounded-lg bg-brick-50 px-3 py-2 text-center text-xs text-brick-600">
-            No encontramos ningún expediente para  {notFoundEmail} Compruebe la ortografía de su correo electrónico.
+            No encontramos ningún expediente para {notFoundEmail}. Comprueba que el correo esté escrito correctamente.
           </p>
         )}
 
         <form action="/mon-compte" method="get" className="mt-6 space-y-3">
-          <Input type="email" name="email" placeholder="tu@ejemplo.es" required defaultValue={notFoundEmail} />
+          <Input type="email" name="email" aria-label="Correo electrónico" autoComplete="email" placeholder="tu@ejemplo.es" required defaultValue={notFoundEmail} />
           <Button type="submit" className="w-full">
             <Search className="h-4 w-4" />
             Acceder a mi expediente

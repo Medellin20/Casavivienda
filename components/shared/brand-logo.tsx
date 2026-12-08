@@ -9,7 +9,7 @@ export function BrandLogo({
   priority?: boolean;
 }) {
   return (
-    <span className={cn('inline-flex min-h-11 items-center gap-1 rounded-lg bg-white px-1.5 pr-2 text-ink-950', className)}>
+    <span className={cn('inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-1.5 pr-3 text-ink-950', className)}>
       <Image
         src="/casavivienda-logo.png"
         alt=""
@@ -18,7 +18,7 @@ export function BrandLogo({
         priority={priority}
         className="h-10 w-10 shrink-0"
       />
-      <span className="text-sm font-bold sm:text-base">Casavivienda</span>
+      <span className="font-display text-base font-bold sm:text-lg">Casavivienda</span>
     </span>
   );
 }

@@ -26,7 +26,7 @@ export default async function ReservationPage({ params }: { params: { slug: stri
         className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-ink-500 hover:text-ink-900"
       >
         <ArrowLeft className="h-4 w-4" />
-        Regreso a la vivienda
+        Volver a la vivienda
       </Link>
 
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
@@ -53,7 +53,7 @@ export default async function ReservationPage({ params }: { params: { slug: stri
           <div className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-soft">
             {primaryImage && (
               <div className="relative aspect-[4/3] w-full">
-                <Image src={primaryImage.url} alt={property.title ?? ''} fill className="object-cover" />
+                <Image src={primaryImage.url} alt={property.title ?? ''} fill sizes="(max-width: 1023px) 100vw, 40vw" className="object-cover" />
               </div>
             )}
             <div className="p-5">

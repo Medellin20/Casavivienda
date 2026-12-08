@@ -62,7 +62,7 @@ export default async function AdminGuaranteesPage({ searchParams }: { searchPara
 
               <div className="mt-3 grid grid-cols-1 gap-2 text-sm text-ink-600 sm:grid-cols-2 lg:grid-cols-4">
                 <p><span className="text-ink-400">Cliente: </span>{guarantee.clients?.first_name} {guarantee.clients?.last_name}</p>
-                <p className="break-all"><span className="text-ink-400">E-mail: </span>{guarantee.clients?.email}</p>
+                <p className="break-all"><span className="text-ink-400">Correo electrónico: </span>{guarantee.clients?.email}</p>
                 <p><span className="text-ink-400">Importe: </span>{formatPrice(guarantee.amount)}</p>
                 {guarantee.declared_transfer_date && (
                   <p><span className="text-ink-400">Transferencia declarada el día: </span>{formatDate(guarantee.declared_transfer_date)}</p>
