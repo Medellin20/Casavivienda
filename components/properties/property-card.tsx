@@ -60,7 +60,7 @@ export function PropertyCard({ property, showBooking = false }: { property: Prop
           </div>}
           {showBooking && property.status === 'available' && getMonthlyReservationFee(property) !== null && (
             <Link href={`${href}/reserva`} className="mt-3 inline-flex min-h-11 items-center rounded-full border border-ink-200 px-4 text-sm font-bold hover:bg-sand-100">
-              Solicitar visita
+              Solicitar reserva
             </Link>
           )}
         </div>
