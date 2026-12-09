@@ -1,8 +1,9 @@
 'use client';
 
+import { InternationalPhoneField } from './international-phone-field';
 import * as React from 'react';
 import Link from 'next/link';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
@@ -50,12 +51,13 @@ export function ViewingRequestForm({
   const minDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' }).format(new Date());
   const {
     register,
+    control,
     handleSubmit,
     watch,
     formState: { errors },
   } = useForm<ViewingRequestInput>({
     resolver: zodResolver(viewingRequestSchema),
-    defaultValues: { propertyId },
+    defaultValues: { propertyId, phone: '' },
     mode: 'onTouched',
   });
 
@@ -269,13 +271,16 @@ export function ViewingRequestForm({
               <Label htmlFor="phone">
                 Teléfono</Label>
 
-              <Input
-                id="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                placeholder="Número con o sin prefijo internacional"
-                {...register('phone')}
+              <Controller
+                name="phone"
+                control={control}
+                render={({ field: { ref, ...field }, fieldState }) => (
+                  <InternationalPhoneField
+                    {...field}
+                    inputRef={ref}
+                    invalid={fieldState.invalid}
+                  />
+                )}
               />
 
               <FieldError

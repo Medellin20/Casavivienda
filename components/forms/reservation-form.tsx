@@ -1,8 +1,9 @@
 'use client';
 
+import { InternationalPhoneField } from './international-phone-field';
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -38,6 +39,7 @@ export function ReservationForm({
 
   const {
     register,
+    control,
     handleSubmit,
     trigger,
     watch,
@@ -46,6 +48,7 @@ export function ReservationForm({
     resolver: zodResolver(reservationSchema),
     defaultValues: {
       propertyId,
+      phone: '',
       durationMonths: 12,
       occupantsCount: 1,
       hasPets: false,
@@ -147,13 +150,16 @@ export function ReservationForm({
               </div>
               <div>
                 <Label htmlFor="phone">Teléfono</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="Número con o sin prefijo internacional"
-                  {...register('phone')}
+                <Controller
+                  name="phone"
+                  control={control}
+                  render={({ field: { ref, ...field }, fieldState }) => (
+                    <InternationalPhoneField
+                      {...field}
+                      inputRef={ref}
+                      invalid={fieldState.invalid}
+                    />
+                  )}
                 />
                 <FieldError message={errors.phone?.message} />
               </div>
