@@ -27,7 +27,6 @@ import { Button } from '@/components/ui/button';
 
 import { TIME_SLOTS } from '@/lib/utils/constants';
 import { cn } from '@/lib/utils/cn';
-import { formatContactPhoneInput } from '@/lib/utils/phone';
 import { formatPrice } from '@/lib/utils/format';
 
 const STEPS = [
@@ -52,7 +51,6 @@ export function ViewingRequestForm({
   const {
     register,
     handleSubmit,
-    setValue,
     watch,
     formState: { errors },
   } = useForm<ViewingRequestInput>({
@@ -276,24 +274,8 @@ export function ViewingRequestForm({
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="+34 612345678"
-                {...register('phone', {
-                  onBlur: (event) => {
-                    const formattedPhone =
-                      formatContactPhoneInput(
-                        event.target.value
-                      );
-
-                    setValue(
-                      'phone',
-                      formattedPhone,
-                      {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      }
-                    );
-                  },
-                })}
+                placeholder="Número con o sin prefijo internacional"
+                {...register('phone')}
               />
 
               <FieldError

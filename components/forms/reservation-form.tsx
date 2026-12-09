@@ -16,7 +16,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label, FieldError } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils/cn';
-import { formatContactPhoneInput } from '@/lib/utils/phone';
 
 const STEPS = ['Sus datos de contacto', 'Su proyecto de alquiler'] as const;
 
@@ -152,8 +151,9 @@ export function ReservationForm({
                   id="phone"
                   type="tel"
                   inputMode="tel"
-                  placeholder="+34 612345678"
-                  {...register('phone', { setValueAs: (value: string = '') => formatContactPhoneInput(value) })}
+                  autoComplete="tel"
+                  placeholder="Número con o sin prefijo internacional"
+                  {...register('phone')}
                 />
                 <FieldError message={errors.phone?.message} />
               </div>

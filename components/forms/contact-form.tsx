@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label, FieldError } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { formatContactPhoneInput } from '@/lib/utils/phone';
 
 export function ContactForm() {
   const [isPending, startTransition] = React.useTransition();
@@ -58,8 +57,9 @@ export function ContactForm() {
             id="phone"
             type="tel"
             inputMode="tel"
-            placeholder="+34 612345678"
-            {...register('phone', { setValueAs: (value: string = '') => formatContactPhoneInput(value, true) })}
+            autoComplete="tel"
+            placeholder="Número con o sin prefijo internacional"
+            {...register('phone')}
           />
           <FieldError message={errors.phone?.message} />
         </div>
