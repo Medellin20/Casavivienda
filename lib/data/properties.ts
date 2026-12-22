@@ -121,22 +121,36 @@ export async function getAvailableCities(): Promise<string[]> {
 }
 
 /** Villes ayant au moins un logement publié, avec leur nombre d'annonces. */
-export async function getAvailableCityCounts(): Promise<{ city: string; count: number }[]> {
+export interface CitySummary {
+  city: string;
+  count: number;
+  photo?: string;
+}
+
+export async function getAvailableCityCounts(): Promise<CitySummary[]> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('properties')
-    .select('city')
+    .select('city, property_photos(url, is_main, position)')
     .eq('is_published', true)
     .neq('status', 'draft')
-    .returns<Pick<Property, 'city'>[]>();
+    .order('id')
+    .returns<{ city: string | null; property_photos: Pick<PropertyImage, 'url' | 'is_main' | 'position'>[] }[]>();
 
   if (error || !data) return [];
-  const counts = new Map<string, number>();
-  for (const { city } of data) {
-    if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
+  const groups = new Map<string, CitySummary>();
+  for (const { city, property_photos } of data) {
+    if (!city) continue;
+    const group = groups.get(city) ?? { city, count: 0 };
+    group.count++;
+    if (!group.photo) {
+      group.photo = property_photos
+        .filter(({ url }) => url)
+        .sort((a, b) => Number(b.is_main) - Number(a.is_main) || a.position - b.position)[0]?.url;
+    }
+    groups.set(city, group);
   }
-  return Array.from(counts, ([city, count]) => ({ city, count }))
-    .sort((a, b) => a.city.localeCompare(b.city, 'es-ES'));
+  return Array.from(groups.values()).sort((a, b) => a.city.localeCompare(b.city, 'es-ES'));
 }
 
 /** Annonces publiées de l’accueil, avec les biens mis en avant en priorité. */

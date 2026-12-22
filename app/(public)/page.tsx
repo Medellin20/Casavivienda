@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowDown, ArrowRight, CalendarDays, FileText, KeyRound, Search } from 'lucide-react';
+import { CityGrid } from '@/components/properties/city-grid';
 import { FeaturedProperties } from '@/components/properties/featured-properties';
 import { HeroSearchBar } from '@/components/properties/hero-search-bar';
 import { FadeIn } from '@/components/ui/fade-in';
-import { getAvailableCities, getFeaturedProperties } from '@/lib/data/properties';
+import { getAvailableCityCounts, getFeaturedProperties } from '@/lib/data/properties';
 
 export const revalidate = 60;
 
@@ -32,7 +33,7 @@ const steps = [
 ];
 
 export default async function HomePage() {
-  const [properties, cities] = await Promise.all([getFeaturedProperties(), getAvailableCities()]);
+  const [properties, cities] = await Promise.all([getFeaturedProperties(), getAvailableCityCounts()]);
 
   return (
     <>
@@ -55,8 +56,14 @@ export default async function HomePage() {
         </div>
       </section>
       <div className="container-app relative z-10 -mt-9 sm:-mt-12">
-        <HeroSearchBar cities={cities} />
+        <HeroSearchBar cities={cities.map(({ city }) => city)} />
       </div>
+      {cities.length > 0 && (
+        <section className="container-app pt-12 sm:pt-16" aria-labelledby="cities-title">
+          <h2 id="cities-title" className="mb-6 text-display-sm sm:text-display-md">Explora por ciudad</h2>
+          <CityGrid cities={cities} />
+        </section>
+      )}
       <FeaturedProperties properties={properties} />
       <section className="border-y border-sand-200 bg-white py-14 sm:py-24">
         <div className="container-app">
