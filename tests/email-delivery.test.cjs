@@ -5,6 +5,11 @@ const vm = require('node:vm');
 const ts = require('typescript');
 
 const moduleOptions = { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true };
+const pdf = {};
+new Function('exports', 'require', ts.transpileModule(fs.readFileSync('lib/notifications/receipt-pdf.ts', 'utf8'), {
+  compilerOptions: moduleOptions,
+}).outputText)(pdf, require);
+
 const env = {
   RESEND_API_KEY: 'test-only-key',
   RESEND_FROM_EMAIL: 'reservas@casavivienda.space',
@@ -20,7 +25,7 @@ function load(send, overrides = {}, signal = AbortSignal) {
     exports: {},
     process: { env: { ...env, ...overrides } },
     AbortSignal: signal,
-    require: name => name === '../utils/spanish-display' ? translations.exports : {
+    require: name => name === './receipt-pdf' ? pdf : name === '../utils/spanish-display' ? translations.exports : {
       Resend: class {
         constructor(key, options) {
           assert.equal(key, env.RESEND_API_KEY);
@@ -51,6 +56,7 @@ test('sends the Spanish reservation template through Resend using the configured
   const { sendAdminAlert } = load(async (message, request) => {
     assert.equal(request.idempotencyKey, options.idempotencyKey);
     assert(request.signal instanceof AbortSignal);
+    assert.equal(message.attachments, undefined);
     messages.push(JSON.stringify(message));
     assert.equal(message.from, 'Casavivienda <reservas@casavivienda.space>');
     assert.equal(message.to.length, 1);
@@ -119,6 +125,13 @@ test('receipt goes only to the applicant with bank details below the summary, in
   const { payload, options } = messages[0];
   assert.deepEqual([...payload.to], ['ana@example.org']);
   assert.equal(options.idempotencyKey, 'receipt/1');
+  assert.equal(payload.attachments.length, 1);
+  const [attachment] = payload.attachments;
+  assert.equal(attachment.filename, 'Casavivienda-VIS-1.pdf');
+  assert.equal(attachment.contentType, 'application/pdf');
+  const doc = await require('pdf-lib').PDFDocument.load(attachment.content);
+  assert.equal(doc.getPageCount(), 1);
+  assert.equal(attachment.content, (await pdf.receiptPdf('VIS-1', details, bank)).content);
   for (const body of [payload.html, payload.text]) {
     assert.match(body, /666,67 €[\s\S]*Datos bancarios[\s\S]*IBAN-TEST/);
     assert.doesNotMatch(body, /Administración|expediente|BIC|undefined/);

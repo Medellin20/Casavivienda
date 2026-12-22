@@ -1,3 +1,4 @@
+import { receiptPdf } from './receipt-pdf';
 import { spanishLabel } from '../utils/spanish-display';
 
 import { Resend } from 'resend';
@@ -80,12 +81,12 @@ export async function sendAdminAlert(
 export function sendCustomerReceipt(
   recipient: string, reference: string, details: AlertDetails, bank: AlertDetails | null, idempotencyKey: string,
 ) {
-  return sendMessage([recipient], `Justificante de solicitud de reserva — ${reference}`, details, { bank, idempotencyKey });
+  return sendMessage([recipient], `Justificante de solicitud de reserva — ${reference}`, details, { reference, bank, idempotencyKey });
 }
 
 async function sendMessage(
   recipients: string[], subject: string, details: AlertDetails,
-  options: { idempotencyKey?: string; dossierUrl?: string; bank?: AlertDetails | null },
+  options: { idempotencyKey?: string; dossierUrl?: string; reference?: string; bank?: AlertDetails | null },
 ): Promise<EmailAlertResult> {
   const { apiKey, from, senderAddress } = getResendConfig();
   if (!apiKey || !from || !senderAddress || !isValidEmail(senderAddress) || recipients.length === 0) {
@@ -98,7 +99,7 @@ async function sendMessage(
   const bankText = options.bank ? [bankTitle, ...Object.entries(options.bank)
     .filter(([, value]) => value != null)
     .map(([label, value]) => `${label}: ${value}`)].join('\n') : '';
-  const receiptMessage = 'Hemos registrado su solicitud. Este justificante no acredita el pago.';
+  const receiptMessage = 'Hemos registrado su solicitud. Adjuntamos el justificante en PDF. Este documento no acredita el pago.';
   const text = Object.entries(details)
     .filter(
       ([, value]) =>
@@ -159,12 +160,16 @@ async function sendMessage(
     )
     .join('');
 
+  const attachments = options.reference
+    ? [await receiptPdf(options.reference, details, options.bank ?? null)]
+    : undefined;
   const signal = AbortSignal.timeout(8000);
   try {
     const resend = new Resend(apiKey, { baseUrl: 'https://api.resend.com' });
     const { data, error } = await resend.emails.send({
       from: from === senderAddress ? `Casavivienda <${from}>` : from,
       to: recipients,
+      attachments,
       subject,
       text: customer ? [subject, receiptMessage, text, bankText].filter(Boolean).join('\n\n') : text,
       html: `
