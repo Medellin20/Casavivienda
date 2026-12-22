@@ -1,3 +1,4 @@
+import { CompanyDetails } from '@/components/shared/company-details';
 import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import type { Metadata } from 'next';
 import { LegalPage } from '@/components/shared/legal-page';
@@ -6,8 +7,9 @@ export const metadata: Metadata = { title: 'Aviso legal' };
 
 export default function MentionsLegalesPage() {
   return (
-    <LegalPage title="Aviso legal" updatedAt="7 de septiembre de 2026">
-      <h2>Titular del sitio</h2>
+    <LegalPage title="Aviso legal" updatedAt="22 de diciembre de 2026">
+      <h2>Datos de la empresa</h2>
+      <CompanyDetails className="space-y-3" />
       <p>Casavivienda ofrece servicios de intermediación para el alquiler de viviendas en España.</p>
 
       <h2>Propiedad intelectual</h2>

@@ -1,3 +1,4 @@
+import { CompanyDetails } from '@/components/shared/company-details';
 import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import { BrandLogo } from '@/components/shared/brand-logo';
 import Link from 'next/link';
@@ -76,6 +77,7 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/15">
+        <CompanyDetails className="container-app grid gap-5 py-6 text-sm leading-relaxed text-ink-100 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 [&_dt]:mb-1 [&_dt]:text-canal-200" />
         <div className="container-app flex flex-col items-center justify-between gap-3 py-5 text-xs text-canal-200 sm:flex-row">
           <p>© {year} Casavivienda. Todos los derechos reservados.</p>
           <p>Alquiler de apartamentos en España</p>
