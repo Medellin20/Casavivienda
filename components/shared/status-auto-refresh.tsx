@@ -6,10 +6,13 @@ import { usePathname, useRouter } from 'next/navigation';
 export function StatusAutoRefresh() {
   const router = useRouter();
   const pathname = usePathname();
-  const isPropertyForm = /^\/admin\/appartements\/[^/]+\/?$/.test(pathname);
+  // Only poll status screens. Editing pages must survive tab switches without a refresh.
+  const enabled = /^\/admin(?:\/(?:appartements|notificaciones|visites|reservations|garanties|remboursements|clients))?\/?$/.test(pathname)
+    || /^\/appartements\/[^/]+\/(?:reserva|reserver)\/confirmation\/?$/.test(pathname)
+    || pathname === '/mon-compte';
 
   React.useEffect(() => {
-    if (isPropertyForm) return;
+    if (!enabled) return;
 
     const refresh = () => router.refresh();
     const refreshWhenVisible = () => {
@@ -25,7 +28,7 @@ export function StatusAutoRefresh() {
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [isPropertyForm, router]);
+  }, [enabled, router]);
 
   return null;
 }

@@ -35,14 +35,13 @@ export function ReservationForm({
   const submissionKey = React.useRef<string>();
   const submitting = React.useRef(false);
   const [step, setStep] = React.useState(0);
-  const [isPending, startTransition] = React.useTransition();
+  const [isPending, setPending] = React.useState(false);
 
   const {
     register,
     control,
     handleSubmit,
     trigger,
-    watch,
     formState: { errors },
   } = useForm<ReservationInput>({
     resolver: zodResolver(reservationSchema),
@@ -55,42 +54,36 @@ export function ReservationForm({
     },
   });
 
-  const values = watch();
   const minDate = new Date().toISOString().split('T')[0];
 
-  async function goNext() {
-    const fieldsByStep: (keyof ReservationInput)[][] = [
-      ['firstName', 'lastName', 'email', 'phone'],
-      ['desiredMoveInDate', 'durationMonths', 'occupantsCount', 'hasPets', 'employmentContract', 'monthlyIncome', 'originCity'],
-    ];
-    const valid = await trigger(fieldsByStep[step]);
-    if (!valid) return;
-
-    if (step === 1) {
-      onSubmit(watch());
+  async function goNext(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (step === 0) {
+      if (await trigger(['firstName', 'lastName', 'email', 'phone'], { shouldFocus: true })) {
+        setStep(1);
+      }
       return;
     }
-
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    await handleSubmit(onSubmit)(event);
   }
 
-  function onSubmit(data: ReservationInput) {
+  async function onSubmit(data: ReservationInput) {
     if (submitting.current) return;
     submitting.current = true;
-    startTransition(async () => {
-      try {
-        const result = await createReservation(data, submissionKey.current ??= crypto.randomUUID());
-        if (result.success && result.data) {
-          router.replace(`${confirmationUrl}?ref=${encodeURIComponent(result.data.reference)}`);
-        } else {
-          toast.error(result.message);
-        }
-      } catch {
-        toast.error('No se pudo enviar la solicitud. Inténtelo de nuevo.');
-      } finally {
-        submitting.current = false;
+    setPending(true);
+    try {
+      const result = await createReservation(data, submissionKey.current ??= crypto.randomUUID());
+      if (result.success && result.data) {
+        router.replace(`${confirmationUrl}?ref=${encodeURIComponent(result.data.reference)}`);
+      } else {
+        toast.error(result.message);
       }
-    });
+    } catch {
+      toast.error('No se pudo enviar la solicitud. Inténtelo de nuevo.');
+    } finally {
+      setPending(false);
+      submitting.current = false;
+    }
   }
 
   return (
@@ -116,7 +109,7 @@ export function ReservationForm({
         ))}
       </div>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={goNext}>
         <AnimatePresence mode="wait">
           {step === 0 && (
             <motion.div
@@ -233,18 +226,6 @@ export function ReservationForm({
                 <Textarea id="message" rows={4} {...register('message')} />
                 <FieldError message={errors.message?.message} />
               </div>
-            </motion.div>
-          )}
-
-          {step === 1 && (
-            <motion.div
-              key="s1"
-              initial={{ opacity: 0, x: 16 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -16 }}
-              transition={{ duration: 0.2 }}
-              className="space-y-4"
-            >
               <p className="rounded-xl bg-canal-50 p-4 text-sm leading-relaxed text-ink-600">
                 Los gastos de reserva son de dos tercios del alquiler mensual ({reservationFee}). Pulsa «Continuar» para enviar tu expediente y acceder al pago.
               </p>
@@ -256,6 +237,7 @@ export function ReservationForm({
           <Button
             type="button"
             variant="outline"
+            disabled={isPending}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
             className={cn('w-full sm:w-auto', step === 0 && 'hidden sm:inline-flex sm:invisible')}
           >
@@ -263,7 +245,7 @@ export function ReservationForm({
             Volver
           </Button>
 
-          <Button type="button" onClick={goNext} isLoading={isPending} className="w-full sm:w-auto">
+          <Button type="submit" isLoading={isPending} className="w-full sm:w-auto">
             Continuar
             <ArrowRight className="h-4 w-4" />
           </Button>

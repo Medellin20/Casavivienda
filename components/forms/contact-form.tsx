@@ -14,17 +14,19 @@ import { Label, FieldError } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 
 export function ContactForm() {
-  const [isPending, startTransition] = React.useTransition();
+  const submitting = React.useRef(false);
   const {
     register,
     control,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting: isPending },
   } = useForm<ContactInput>({ resolver: zodResolver(contactSchema), defaultValues: { website: '', phone: '' } });
 
-  function onSubmit(data: ContactInput) {
-    startTransition(async () => {
+  async function onSubmit(data: ContactInput) {
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
       const result = await submitContactMessage(data);
       if (result.success) {
         toast.success(result.message);
@@ -32,7 +34,11 @@ export function ContactForm() {
       } else {
         toast.error(result.message);
       }
-    });
+    } catch {
+      toast.error('No se pudo enviar el mensaje. Inténtelo de nuevo.');
+    } finally {
+      submitting.current = false;
+    }
   }
 
   return (
