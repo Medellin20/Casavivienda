@@ -4,7 +4,6 @@ import { useEffect, useId, useRef, useState, type ElementType } from 'react';
 import { ChevronDown } from 'lucide-react';
 import PhoneInput, {
   getCountryCallingCode,
-  isSupportedCountry,
   type Country,
   type Value,
 } from 'react-phone-number-input/max';
@@ -67,7 +66,7 @@ function CountrySelect({ value, options, onChange, iconComponent: Icon }: {
         }}
       >
         <span aria-hidden="true" className="block h-4 w-6 overflow-hidden rounded-sm [&_svg]:h-full [&_svg]:w-full">
-          <Icon country={value} />
+          <Icon country={value} label={selected?.label ?? labels.ZZ} />
         </span>
         <ChevronDown size={14} aria-hidden="true" />
       </button>
@@ -102,7 +101,7 @@ function CountrySelect({ value, options, onChange, iconComponent: Icon }: {
                   className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-sand-100 focus-visible:bg-sand-100 aria-pressed:bg-sand-100"
                 >
                   <span aria-hidden="true" className="block h-4 w-6 shrink-0 overflow-hidden rounded-sm [&_svg]:h-full [&_svg]:w-full">
-                    <Icon country={option.value} />
+                    <Icon country={option.value} label={option.label} />
                   </span>
                   <span className="min-w-0 flex-1 break-words">{option.label}</span>
                   {option.value && <span className="shrink-0 tabular-nums">+{getCountryCallingCode(option.value)}</span>}
@@ -124,48 +123,25 @@ export function InternationalPhoneField({ value, onChange, onBlur, invalid, inpu
   invalid: boolean;
   inputRef: (input: unknown) => void;
 }) {
-  const [country, setCountry] = useState<Country>('ES');
-  const interacted = useRef(Boolean(value));
-
-  useEffect(() => {
-    if (interacted.current) return;
-
-    const region = new Intl.Locale(navigator.language || 'es-ES').region as Country | undefined;
-    if (region && isSupportedCountry(region)) setCountry(region);
-
-    const controller = new AbortController();
-    fetch('/api/phone-country', { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => {
-        if (!controller.signal.aborted && !interacted.current && data?.country && isSupportedCountry(data.country)) {
-          setCountry(data.country);
-        }
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, []);
-
   return (
-    <div onFocusCapture={() => { interacted.current = true; }}>
-      <PhoneInput
-        id="phone"
-        name="phone"
-        ref={inputRef}
-        value={(value || undefined) as Value | undefined}
-        onChange={(number) => onChange(number ?? '')}
-        onBlur={onBlur}
-        defaultCountry={country}
-        international
-        labels={labels}
-        flags={flags}
-        countrySelectComponent={CountrySelect}
-        inputComponent={Input}
-        inputMode="tel"
-        autoComplete="tel"
-        aria-invalid={invalid}
-        numberInputProps={{ className: 'min-w-0 rounded-l-none aria-[invalid=true]:border-brick-500' }}
-        className="relative flex w-full"
-      />
-    </div>
+    <PhoneInput
+      id="phone"
+      name="phone"
+      ref={inputRef}
+      value={(value || undefined) as Value | undefined}
+      onChange={(number) => onChange(number ?? '')}
+      onBlur={onBlur}
+      defaultCountry="ES"
+      international
+      labels={labels}
+      flags={flags}
+      countrySelectComponent={CountrySelect}
+      inputComponent={Input}
+      inputMode="tel"
+      autoComplete="tel"
+      aria-invalid={invalid}
+      numberInputProps={{ className: 'min-w-0 rounded-l-none aria-[invalid=true]:border-brick-500' }}
+      className="relative flex w-full"
+    />
   );
 }
