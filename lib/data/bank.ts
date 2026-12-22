@@ -14,16 +14,13 @@ export const DEMO_BANK_SETTINGS: BankSettings = {
   updated_at: new Date(0).toISOString(),
 };
 
-export function isDemoBankSettings(settings: BankSettings) {
-  const iban = settings.iban.replace(/\s/g, '').toUpperCase();
-  return !iban || iban === 'NL91ABNA0417164300' || iban.startsWith('NL00BANK') || iban.startsWith('NL00TEST');
-}
+export { isDemoBankSettings } from '../utils/bank';
 
 /**
  * Les coordonnées bancaires sont stockées dans bank_settings (RLS activée,
  * aucune policy anon — voir supabase/rls_policies.sql) et modifiables
  * uniquement depuis /admin/configuration-bancaire. Cette fonction est la
- * SEULE porte d'accès en lecture, utilisée côté serveur pour afficher les
+ * fonction de lecture des pages Next.js, utilisée côté serveur pour afficher les
  * instructions de virement au client lors du parcours de garantie.
  * L'IBAN n'est jamais codé en dur dans un composant.
  */

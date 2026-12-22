@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database, ReservationNotification } from '../../types/database';
 import { reservationEmail } from './reservation';
-import { getResendDiagnostics, sendAdminAlert, type EmailAlertResult } from './resend';
+import { customerReceipt } from './receipt';
+import { getResendDiagnostics, sendAdminAlert, sendCustomerReceipt, type EmailAlertResult } from './resend';
 
 export async function processReservationNotifications() {
   const config = getResendDiagnostics();
-  if (!Object.values(config).every(Boolean)) {
+  if (!config.apiKeyConfigured || config.senderConfigured === false || config.senderValid === false) {
     console.error('RESERVATION_QUEUE_RESEND_NOT_CONFIGURED', config);
     return { accepted: 0, failed: 0, errors: 1 };
   }
@@ -35,10 +36,21 @@ export async function processReservationNotifications() {
         .eq('reference', job.reference).eq('source_id', job.request_id).eq('request_type', job.notification_type).maybeSingle();
       if (!error && data) {
         const email = reservationEmail(data);
-        const result: EmailAlertResult = await sendAdminAlert(email.subject, email.details, {
-          dossierUrl: email.dossierUrl,
-          idempotencyKey: `reservation-alert/${job.id}`,
-        });
+        let result: EmailAlertResult;
+        if (job.audience === 'customer') {
+          const settings = await db.from('bank_settings').select('*').eq('id', 1).maybeSingle();
+          if (settings.error) throw new Error('bank_settings_unavailable');
+          const { receipt, bank } = customerReceipt(email.details, settings.data);
+          const recipient = data.form_data.email;
+          result = typeof recipient === 'string'
+            ? await sendCustomerReceipt(recipient.trim(), data.reference, receipt, bank, `reservation-receipt/${job.id}`)
+            : { sent: false, reason: 'invalid_recipient' };
+        } else {
+          result = await sendAdminAlert(email.subject, email.details, {
+            dossierUrl: email.dossierUrl,
+            idempotencyKey: `reservation-alert/${job.id}`,
+          });
+        }
         accepted = result.sent;
         failureCode = result.sent ? null : result.reason;
         if (result.sent) {

@@ -3,6 +3,7 @@
 -- À exécuter dans Supabase SQL Editor (Project > SQL Editor > New query)
 -- Ordre d'exécution : schema.sql -> rls_policies.sql -> seed.sql
 -- Puis exécuter migrations/202612070002_reservation_notifications.sql.
+-- Puis migrations/202612220001_customer_receipts.sql après déploiement du worker.
 -- =============================================================================
 
 create extension if not exists "uuid-ossp";

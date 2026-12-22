@@ -86,3 +86,56 @@ test('uses the archived data, preserves the event identifier and reports a retry
   assert.equal(messages[1].options.idempotencyKey, messages[0].options.idempotencyKey);
   assert.deepEqual(outcomes[1], { job_id: 'job-1', attempt_number: 2, accepted: true, failure_code: null });
 });
+
+test('customer jobs use the submitted address and current public bank settings for both workflows', async () => {
+  const receipt = load('lib/notifications/receipt.ts', {
+    '../utils/bank': load('lib/utils/bank.ts', {}),
+    '../utils/constants': { CONTACT_EMAIL: 'contact@example.org' },
+    '../utils/spanish-display': { spanishLabel: text => text },
+  });
+  const settings = { show_on_confirmations: true, beneficiary_name: 'Test', bank_name: 'Banco', iban: 'ES-TEST', bic: 'TESTBIC' };
+  for (const bank of [null, { ...settings, show_on_confirmations: false }, { ...settings, iban: 'NL00 TEST' }]) {
+    assert.equal(receipt.customerReceipt({}, bank).bank, null);
+  }
+  const jobs = ['viewing', 'reservation_payment'].map(type => ({
+    audience: 'customer', notification_type: type, reference: type, id: type, attempts: 1,
+  }));
+  const messages = [];
+  const db = {
+    async rpc(name) {
+      if (name === 'finish_reservation_notification') return { data: true };
+      return { data: jobs.splice(0, 1) };
+    },
+    from(table) {
+      let reference;
+      return {
+        select() { return this; },
+        eq(key, value) { if (key === 'reference') reference = value; return this; },
+        async maybeSingle() {
+          if (table === 'bank_settings') return { data: settings };
+          return { data: { reference, request_type: reference, created_at: '2026-12-22T10:00:00Z',
+            form_data: { email: reference + '@example.org', reservationFee: 666.67, monthlyIncome: 9999, message: 'private' } } };
+        },
+      };
+    },
+  };
+  const worker = load('lib/notifications/queue.ts', {
+    '@supabase/supabase-js': { createClient: () => db },
+    './reservation': load('lib/notifications/reservation.ts', { '../utils/format': { formatPrice: String } }),
+    './receipt': receipt,
+    './resend': {
+      getResendDiagnostics: () => ({ apiKeyConfigured: true, recipientsConfigured: false }),
+      sendCustomerReceipt: async (...args) => { messages.push(args); return { sent: true, providerId: 'ok' }; },
+    },
+  });
+  assert.deepEqual(await worker.processReservationNotifications(), { accepted: 2, failed: 0, errors: 0 });
+  assert.equal(messages.length, 2);
+  for (const [to, ref, summary, bank, key] of messages) {
+    assert.equal(to, ref + '@example.org');
+    assert.equal(summary['Importe de reserva'], '666.67');
+    assert.doesNotMatch(JSON.stringify(summary), /9999|private/);
+    assert.equal(bank.IBAN, settings.iban);
+    assert.equal(bank['Referencia que debe indicarse'], ref);
+    assert.equal(key, 'reservation-receipt/' + ref);
+  }
+});

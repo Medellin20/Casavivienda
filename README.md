@@ -77,6 +77,7 @@ Dans le **SQL Editor du nouveau projet**, exécutez dans l’ordre :
 2. `supabase/rls_policies.sql` — politiques Row Level Security
 3. `supabase/seed.sql` — catalogue d’équipements uniquement, sans appartement ni photo standard
 4. [Migration des alertes de réservation](supabase/migrations/202612070002_reservation_notifications.sql) — file, historique des tentatives et diagnostic
+5. [Migration des reçus clients](supabase/migrations/202612220001_customer_receipts.sql) — envois séparés aux clients
 
 Ces scripts initialisent un catalogue vide, sans photos, clients, dossiers, messages ni historique importés. Les équipements et deux lignes de configuration sont initialisés. Les migrations historiques déjà intégrées dans le schéma de référence sont destinées aux anciennes installations. La migration des alertes, indiquée à l’étape 4, doit aussi être appliquée aux nouvelles bases.
 
@@ -260,6 +261,8 @@ préfixe `NEXT_PUBLIC_`.
 ### Alertes Resend des réservations
 
 Appliquez [la migration des alertes](supabase/migrations/202612070002_reservation_notifications.sql) avant la mise en ligne du code. Sur une installation antérieure à décembre 2026, vérifiez d’abord la présence du registre `request_submissions` et de la colonne `viewing_requests.contract_data`, créés par les migrations précédentes. La migration des alertes conserve les dossiers existants sans renvoyer leurs anciens emails.
+Pour activer les reçus sur une installation existante, déployez d’abord le site et la fonction Netlify actualisés, puis exécutez [la migration des reçus clients](supabase/migrations/202612220001_customer_receipts.sql) dans Supabase SQL Editor. Chaque nouvelle demande crée deux envois indépendants visibles dans `/admin/notificaciones`. Le reçu reprend l’adresse du formulaire, le montant enregistré et les coordonnées bancaires visibles sur la confirmation au moment de l’envoi. Les anciens dossiers sont exclus.
+
 
 Sur Netlify, configurez `RESEND_API_KEY`, `RESEND_FROM_EMAIL` et `ALERT_EMAIL` pour le contexte Production et le périmètre Functions. Utilisez une adresse expéditrice sur le domaine vérifié `casavivienda.space`. Les fonctions utilisent également `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` et `NEXT_PUBLIC_SITE_URL`. L’URL du site doit être publique pour que les liens d’administration fonctionnent dans les emails. La clé Resend et la clé Supabase de service restent côté serveur.
 

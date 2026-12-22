@@ -81,7 +81,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
               <Link href={`${path}?request=${job.request_id}`} className="font-bold text-canal-800 underline">{job.reference}</Link>
               <span className="font-semibold">{terminal ? 'Reintentos agotados' : LABELS[job.status]}</span>
             </div>
-            <p>{job.notification_type === 'viewing' ? 'Reserva' : 'Solicitud de alquiler'} · {formatDateTime(job.created_at)} · {job.attempts} intento(s)</p>
+            <p>{job.audience === 'customer' ? 'Justificante para el cliente' : 'Aviso interno'} · {job.notification_type === 'viewing' ? 'Reserva' : 'Solicitud de alquiler'} · {formatDateTime(job.created_at)} · {job.attempts} intento(s)</p>
             {job.next_attempt_at && <p>Próximo intento desde {formatDateTime(job.next_attempt_at)}</p>}
             {job.sent_at && <p>El proveedor aceptó el envío el {formatDateTime(job.sent_at)}</p>}
             {job.last_error && <p>Código técnico <code>{job.last_error}</code></p>}

@@ -290,6 +290,7 @@ export interface SiteSettings {
 }
 
 export interface ReservationNotification {
+  audience: 'admin' | 'customer';
   id: string;
   request_id: string;
   reference: string;

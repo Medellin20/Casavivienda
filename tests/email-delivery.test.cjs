@@ -106,3 +106,28 @@ test('distinguishes timeouts from a provider response without an email ID', asyn
   const noMessageId = load(async () => ({ data: {}, error: null }));
   assert.equal((await noMessageId.sendAdminAlert('Test', {})).providerCode, 'resend_invalid_response');
 });
+
+test('receipt goes only to the applicant with bank details below the summary, in HTML and plain text', async () => {
+  const messages = [];
+  const mailer = load(async (payload, options) => {
+    messages.push({ payload, options });
+    return { data: { id: 'receipt-id' } };
+  }, { ALERT_EMAIL: '' });
+  const details = { Referencia: 'VIS-1', Vivienda: '<Piso>', 'Importe de reserva': '666,67 €' };
+  const bank = { Beneficiario: 'A & B', IBAN: 'IBAN-TEST', BIC: undefined };
+  await mailer.sendCustomerReceipt('ana@example.org', 'VIS-1', details, bank, 'receipt/1');
+  const { payload, options } = messages[0];
+  assert.deepEqual([...payload.to], ['ana@example.org']);
+  assert.equal(options.idempotencyKey, 'receipt/1');
+  for (const body of [payload.html, payload.text]) {
+    assert.match(body, /666,67 €[\s\S]*Datos bancarios[\s\S]*IBAN-TEST/);
+    assert.doesNotMatch(body, /Administración|expediente|BIC|undefined/);
+  }
+  assert.match(payload.html, /&lt;Piso&gt;/);
+  assert.match(payload.html, /A &amp; B/);
+  await mailer.sendCustomerReceipt('ana@example.org', 'VIS-1', details, null, 'receipt/2');
+  assert.doesNotMatch(messages[1].payload.html, /Datos bancarios|administración/);
+  const invalid = await mailer.sendCustomerReceipt('a@example.org,b@example.org', 'VIS-1', details, bank, 'receipt/3');
+  assert.equal(invalid.sent, false);
+  assert.equal(messages.length, 2);
+});

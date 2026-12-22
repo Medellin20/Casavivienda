@@ -74,12 +74,31 @@ export async function sendAdminAlert(
   details: AlertDetails,
   options: { idempotencyKey?: string; dossierUrl?: string } = {},
 ): Promise<EmailAlertResult> {
-  const { apiKey, from, senderAddress, recipients } = getResendConfig();
+  return sendMessage(getResendConfig().recipients, subject, details, options);
+}
+
+export function sendCustomerReceipt(
+  recipient: string, reference: string, details: AlertDetails, bank: AlertDetails | null, idempotencyKey: string,
+) {
+  return sendMessage([recipient], `Justificante de solicitud de reserva — ${reference}`, details, { bank, idempotencyKey });
+}
+
+async function sendMessage(
+  recipients: string[], subject: string, details: AlertDetails,
+  options: { idempotencyKey?: string; dossierUrl?: string; bank?: AlertDetails | null },
+): Promise<EmailAlertResult> {
+  const { apiKey, from, senderAddress } = getResendConfig();
   if (!apiKey || !from || !senderAddress || !isValidEmail(senderAddress) || recipients.length === 0) {
     return { sent: false, reason: 'not_configured' };
   }
   if (!recipients.every(isValidEmail)) return { sent: false, reason: 'invalid_recipient' };
 
+  const customer = options.bank !== undefined;
+  const bankTitle = 'Datos bancarios para su transferencia';
+  const bankText = options.bank ? [bankTitle, ...Object.entries(options.bank)
+    .filter(([, value]) => value != null)
+    .map(([label, value]) => `${label}: ${value}`)].join('\n') : '';
+  const receiptMessage = 'Hemos registrado su solicitud. Este justificante no acredita el pago.';
   const text = Object.entries(details)
     .filter(
       ([, value]) =>
@@ -93,7 +112,7 @@ export async function sendAdminAlert(
     .join('\n') + (options.dossierUrl ? `\nAbrir expediente: ${options.dossierUrl}` : '');
 
   const receivedAt = details['Fecha de solicitud'] ?? details.Fecha;
-  const requestMessage = options.idempotencyKey
+  const requestMessage = customer ? receiptMessage : options.idempotencyKey
     ? 'Se ha recibido una nueva solicitud.'
     : 'Este es un correo de prueba.';
 
@@ -147,7 +166,7 @@ export async function sendAdminAlert(
       from: from === senderAddress ? `Casavivienda <${from}>` : from,
       to: recipients,
       subject,
-      text,
+      text: customer ? [subject, receiptMessage, text, bankText].filter(Boolean).join('\n\n') : text,
       html: `
         <!DOCTYPE html>
 
@@ -173,7 +192,7 @@ export async function sendAdminAlert(
               <tr><td align="center">
                 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:680px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(5,19,50,.10);">
                   <tr><td style="padding:24px 28px;background:#051332;">
-                    <p style="margin:0 0 6px;color:#F7D77F;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">Casavivienda · Administración</p>
+                    <p style="margin:0 0 6px;color:#F7D77F;font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">Casavivienda${customer ? '' : ' · Administración'}</p>
                     <h1 style="margin:0;color:#ffffff;font-size:23px;line-height:1.3;">${escapeHtml(subject)}</h1>
                   </td></tr>
                   <tr><td style="padding:28px;">
@@ -182,11 +201,17 @@ export async function sendAdminAlert(
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #e8edf1;border-radius:10px;border-spacing:0;overflow:hidden;">
                       ${rows}
                     </table>
+                    ${customer ? (bankText ? `
+                      <div style="margin-top:24px;padding:18px;background:#f1f7f6;border-radius:10px;line-height:1.65;overflow-wrap:anywhere;">
+                        <h2 style="margin:0 0 10px;font-size:18px;">${bankTitle}</h2>
+                        ${Object.entries(options.bank ?? {}).filter(([, value]) => value != null)
+                          .map(([label, value]) => `<div><strong>${escapeHtml(label)}</strong> · ${escapeHtml(String(value))}</div>`).join('')}
+                      </div>` : '') : `
                     <div style="margin-top:24px;padding:14px 16px;border-left:4px solid #B57A0F;background:#FFF8E6;color:#453014;font-size:13px;line-height:1.55;">
                       ${options.dossierUrl
                         ? `<a href="${escapeHtml(options.dossierUrl)}" style="font-weight:700;color:#453014">Abrir expediente en la administración</a>`
                         : 'Abra la administración de Casavivienda.'}
-                    </div>
+                    </div>`}
                   </td></tr>
                   <tr><td style="padding:18px 28px;border-top:1px solid #e8edf1;background:#f8fafc;color:#80909b;font-size:12px;line-height:1.5;">
                     Este correo electrónico es enviado automáticamente por Casavivienda. Gracias por no responder.
