@@ -36,10 +36,10 @@ export function Footer() {
 
         <div>
           <h2 className="font-display text-lg font-semibold text-canal-200">Navegación</h2>
-          <ul className="mt-4 space-y-2.5">
+          <ul className="mt-2 sm:mt-4 sm:space-y-2.5">
             {COLUMN_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="text-sm text-ink-100 transition-colors hover:text-canal-200 hover:underline">
+                <Link href={link.href} className="inline-flex min-h-11 items-center sm:inline text-sm text-ink-100 transition-colors hover:text-canal-200 hover:underline">
                   {link.label}
                 </Link>
               </li>
@@ -49,10 +49,10 @@ export function Footer() {
 
         <div>
           <h2 className="font-display text-lg font-semibold text-canal-200">Información legal</h2>
-          <ul className="mt-4 space-y-2.5">
+          <ul className="mt-2 sm:mt-4 sm:space-y-2.5">
             {LEGAL_LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="text-sm text-ink-100 transition-colors hover:text-canal-200 hover:underline">
+                <Link href={link.href} className="inline-flex min-h-11 items-center sm:inline text-sm text-ink-100 transition-colors hover:text-canal-200 hover:underline">
                   {link.label}
                 </Link>
               </li>
@@ -66,7 +66,7 @@ export function Footer() {
             <li>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="flex min-w-0 items-center gap-2.5 [overflow-wrap:anywhere] text-sm text-ink-100 transition-colors hover:text-canal-200 hover:underline"
+                className="flex min-h-11 sm:min-h-0 min-w-0 items-center gap-2.5 [overflow-wrap:anywhere] text-sm text-ink-100 transition-colors hover:text-canal-200 hover:underline"
               >
                 <Mail className="h-4 w-4 shrink-0" />
                 {CONTACT_EMAIL}

@@ -39,17 +39,17 @@ export default async function HomePage() {
     <>
       <section className="relative isolate overflow-hidden bg-ink-900 text-white">
         <Image src="/mediterranean-hero.webp" alt="" fill priority sizes="100vw" className="-z-20 object-cover object-[58%_54%]" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-ink-950/95 via-ink-950/65 to-ink-950/15" />
-        <div className="container-app pb-24 pt-16 sm:pb-32 sm:pt-24 lg:pb-36 lg:pt-28">
+        <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-ink-950/95 via-ink-950/65 to-ink-950/45 sm:to-ink-950/15" />
+        <div className="container-app pb-16 pt-8 sm:pb-32 sm:pt-24 lg:pb-36 lg:pt-28">
           <div className="animate-fade-up">
-            <p className="mb-5 text-xs font-bold uppercase tracking-[0.21em] text-canal-200">
+            <p className="mb-3 text-[11px] sm:mb-5 sm:text-xs font-bold uppercase tracking-[0.21em] text-canal-200">
               Alquiler de viviendas en España
             </p>
-            <h1 className="max-w-3xl text-[clamp(2.8rem,6.6vw,6.5rem)] font-medium leading-[1.02] tracking-[-0.045em]">
+            <h1 className="max-w-3xl text-[clamp(2rem,9.6vw,2.8rem)] sm:text-[clamp(2.8rem,6.6vw,6.5rem)] font-medium leading-[1.02] tracking-[-0.045em]">
               Tu próximo hogar,<br /><em className="font-normal text-canal-200">en España.</em>
             </h1>
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-white sm:text-lg">Encuentra una vivienda a tu medida y solicita una visita desde su ficha.</p>
-            <Link href="#viviendas" className="mt-7 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/60 px-5 text-sm font-bold transition-colors hover:bg-white hover:text-ink-900">
+            <p className="mt-4 sm:mt-6 max-w-lg text-base leading-relaxed text-white sm:text-lg">Encuentra una vivienda a tu medida y solicita una visita desde su ficha.</p>
+            <Link href="#viviendas" className="mt-4 sm:mt-7 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/60 px-5 text-sm font-bold transition-colors hover:bg-white hover:text-ink-900">
               Explorar viviendas <ArrowDown size={16} aria-hidden />
             </Link>
           </div>

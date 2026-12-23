@@ -39,7 +39,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-ink-100 bg-white/95 backdrop-blur-md">
-      <nav aria-label="Navegación principal" className="container-app flex min-h-[4.5rem] items-center justify-between gap-4 py-2">
+      <nav aria-label="Navegación principal" className="container-app flex min-h-16 sm:min-h-[4.5rem] items-center justify-between gap-2 py-2 sm:gap-4">
         <Link href="/" onClick={() => setOpen(false)}><BrandLogo priority /></Link>
         <div className="hidden items-center gap-5 lg:flex xl:gap-7">
           {links.map(({ href, label }) => (

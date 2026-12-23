@@ -9,7 +9,7 @@ import { formatPrice } from '@/lib/utils/format';
 
 const fields = [
   { name: 'city', label: 'Ciudad', placeholder: 'Todas las ciudades', icon: MapPin },
-  { name: 'type', label: 'Tipo de vivienda', placeholder: 'Todos los tipos', icon: Building2 },
+  { name: 'type', label: 'Tipo de vivienda', placeholder: 'Todos', icon: Building2 },
   { name: 'bedrooms', label: 'Dormitorios', placeholder: 'Cualquiera', icon: BedDouble },
   { name: 'minPrice', label: 'Precio mínimo', placeholder: 'Sin mínimo', icon: Wallet },
   { name: 'maxPrice', label: 'Precio máximo', placeholder: 'Sin máximo', icon: Wallet },
@@ -43,14 +43,14 @@ export function HeroSearchBar({ cities }: { cities: string[] }) {
 
   return (
     <form action="/appartements" onSubmit={search} onChange={() => error && setError('')}
-      aria-label="Buscar viviendas" className="rounded-2xl border border-sand-200 bg-white p-4 shadow-lifted sm:p-5">
-      <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3 lg:grid-cols-[1.3fr_1.2fr_0.9fr_1fr_1fr_auto]">
+      aria-label="Buscar viviendas" className="rounded-2xl border border-sand-200 bg-white p-3 shadow-lifted sm:p-5">
+      <div className="grid grid-cols-2 items-end gap-x-2 gap-y-3 sm:gap-3 sm:grid-cols-3 lg:grid-cols-[1.3fr_1.2fr_0.9fr_1fr_1fr_auto]">
         {fields.map(({ name, label, placeholder, icon: Icon }) => (
           <div key={name} className={name === 'city' ? 'col-span-2 min-w-0 sm:col-span-1' : 'min-w-0'}>
             <label htmlFor={`hero-${name}`} className="mb-1.5 flex items-center gap-1.5 text-xs font-extrabold text-ink-900">
               <Icon size={15} className="shrink-0 text-canal-600" aria-hidden />{label}
             </label>
-            <Select name={name} id={`hero-${name}`} className="h-11 bg-sand-100 text-xs sm:text-sm"
+            <Select name={name} id={`hero-${name}`} className="h-11 bg-sand-100 pl-2 pr-7 text-[13px] sm:pl-3.5 sm:pr-9 sm:text-sm"
               aria-invalid={name === 'maxPrice' && Boolean(error)} aria-describedby={name === 'maxPrice' && error ? 'hero-price-error' : undefined}>
               <option value="">{placeholder}</option>
               {options[name].map(({ value, label: optionLabel }) => <option key={value} value={value}>{optionLabel}</option>)}
