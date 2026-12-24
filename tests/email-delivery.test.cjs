@@ -25,7 +25,7 @@ function load(send, overrides = {}, signal = AbortSignal) {
     exports: {},
     process: { env: { ...env, ...overrides } },
     AbortSignal: signal,
-    require: name => name === './receipt-pdf' ? pdf : name === '../utils/spanish-display' ? translations.exports : {
+    require: name => name === '../utils/constants' ? { CONTACT_EMAIL: 'contact@example.org' } : name === './receipt-pdf' ? pdf : name === '../utils/spanish-display' ? translations.exports : {
       Resend: class {
         constructor(key, options) {
           assert.equal(key, env.RESEND_API_KEY);
@@ -58,6 +58,7 @@ test('sends the Spanish reservation template through Resend using the configured
     assert(request.signal instanceof AbortSignal);
     assert.equal(message.attachments, undefined);
     messages.push(JSON.stringify(message));
+    assert.equal(message.replyTo, undefined);
     assert.equal(message.from, 'Casavivienda <reservas@casavivienda.space>');
     assert.equal(message.to.length, 1);
     assert.equal(message.to[0], 'admin@example.com');
@@ -124,6 +125,8 @@ test('receipt goes only to the applicant with bank details below the summary, in
   await mailer.sendCustomerReceipt('ana@example.org', 'VIS-1', details, bank, 'receipt/1');
   const { payload, options } = messages[0];
   assert.deepEqual([...payload.to], ['ana@example.org']);
+  assert.equal(payload.replyTo, 'contact@example.org');
+  assert.doesNotMatch(payload.html, /Gracias por no responder/);
   assert.equal(options.idempotencyKey, 'receipt/1');
   assert.equal(payload.attachments.length, 1);
   const [attachment] = payload.attachments;
@@ -139,6 +142,7 @@ test('receipt goes only to the applicant with bank details below the summary, in
   assert.match(payload.html, /&lt;Piso&gt;/);
   assert.match(payload.html, /A &amp; B/);
   await mailer.sendCustomerReceipt('ana@example.org', 'VIS-1', details, null, 'receipt/2');
+  assert.equal(messages[1].payload.replyTo, 'contact@example.org');
   assert.doesNotMatch(messages[1].payload.html, /Datos bancarios|administración/);
   const invalid = await mailer.sendCustomerReceipt('a@example.org,b@example.org', 'VIS-1', details, bank, 'receipt/3');
   assert.equal(invalid.sent, false);

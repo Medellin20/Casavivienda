@@ -1,3 +1,4 @@
+import { PropertyTitle } from '@/components/properties/property-title';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mail, CalendarClock, ShieldCheck, Search } from 'lucide-react';
@@ -63,7 +64,7 @@ export default async function MonComptePage({ searchParams }: { searchParams: { 
                         href={`/appartements/${reservation.properties?.slug}`}
                         className="text-base font-bold text-ink-900 hover:text-canal-600"
                       >
-                        {reservation.properties?.title}
+                        <PropertyTitle title={reservation.properties?.title} />
                       </Link>
                       <p className="mt-0.5 text-sm text-ink-500">
                         Entrada deseada el {formatDate(reservation.desired_move_in_date)} ·{' '}
@@ -120,7 +121,7 @@ export default async function MonComptePage({ searchParams }: { searchParams: { 
                       href={`/appartements/${viewing.properties?.slug}`}
                       className="font-bold text-ink-900 hover:text-canal-600"
                     >
-                      {viewing.properties?.title}
+                      <PropertyTitle title={viewing.properties?.title} />
                     </Link>
                   </div>
                   <Badge variant="outline">{VIEWING_STATUS_LABELS[viewing.status]}</Badge>

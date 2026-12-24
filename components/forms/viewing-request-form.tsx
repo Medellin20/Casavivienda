@@ -1,5 +1,6 @@
 'use client';
 
+import { PropertyTitle } from '@/components/properties/property-title';
 import { InternationalPhoneField } from './international-phone-field';
 import * as React from 'react';
 import Link from 'next/link';
@@ -340,7 +341,7 @@ export function ViewingRequestForm({
             <div className="space-y-2 rounded-xl border border-ink-100 bg-sand-100/60 p-4 text-sm">
               <Row
                 label="Vivienda"
-                value={propertyTitle}
+                value={<PropertyTitle title={propertyTitle} />}
               />
 
               <Row
@@ -440,7 +441,7 @@ function Row({
   value,
 }: {
   label: string;
-  value: string;
+  value: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">

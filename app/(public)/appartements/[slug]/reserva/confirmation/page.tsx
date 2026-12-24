@@ -1,3 +1,4 @@
+import { PropertyTitle } from '@/components/properties/property-title';
 import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -48,7 +49,7 @@ export default async function ViewingConfirmationPage({
         </div>
 
         <div className="mt-6 grid gap-2 rounded-2xl border border-ink-100 bg-sand-100/50 p-4 text-left text-sm sm:grid-cols-2 sm:gap-x-8 sm:gap-y-3 sm:p-5">
-          <Row label="Vivienda" value={property?.title ?? '—'} />
+          <Row label="Vivienda" value={<PropertyTitle title={property?.title ?? '—'} />} />
           <Row label="Fecha propuesta para la visita" value={formatDate(viewing.requested_date)} />
           <Row label="Horario" value={viewing.requested_time_slot} />
           <div className="flex items-center justify-between gap-3 border-t border-ink-100 pt-2 sm:border-0 sm:pt-0">
@@ -101,7 +102,7 @@ export default async function ViewingConfirmationPage({
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 border-b border-ink-100 py-2 last:border-0 sm:py-0">
       <span className="shrink-0 text-ink-500">{label}</span>

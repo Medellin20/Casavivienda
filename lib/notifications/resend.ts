@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from '../utils/constants';
 import { receiptPdf } from './receipt-pdf';
 import { spanishLabel } from '../utils/spanish-display';
 
@@ -169,6 +170,7 @@ async function sendMessage(
     const { data, error } = await resend.emails.send({
       from: from === senderAddress ? `Casavivienda <${from}>` : from,
       to: recipients,
+      replyTo: customer ? CONTACT_EMAIL : undefined,
       attachments,
       subject,
       text: customer ? [subject, receiptMessage, text, bankText].filter(Boolean).join('\n\n') : text,
@@ -219,7 +221,7 @@ async function sendMessage(
                     </div>`}
                   </td></tr>
                   <tr><td style="padding:18px 28px;border-top:1px solid #e8edf1;background:#f8fafc;color:#80909b;font-size:12px;line-height:1.5;">
-                    Este correo electrónico es enviado automáticamente por Casavivienda. Gracias por no responder.
+                    ${customer ? 'Si tiene alguna pregunta, puede responder a este correo.' : 'Este correo electrónico es enviado automáticamente por Casavivienda. Gracias por no responder.'}
                   </td></tr>
                 </table>
               </td></tr>

@@ -1,3 +1,4 @@
+import { PropertyTitle } from '@/components/properties/property-title';
 import { CONTACT_EMAIL } from '@/lib/utils/constants';
 import { BrandLogo } from '@/components/shared/brand-logo';
 import { spanishLabel } from '@/lib/utils/spanish-display';
@@ -77,7 +78,7 @@ export default async function ViewingReceiptPage({
         </ReceiptSection>
 
         <ReceiptSection title="DATOS DE LA VIVIENDA">
-          <ReceiptRow label="Vivienda" value={property?.title ?? '—'} />
+          <ReceiptRow label="Vivienda" value={<PropertyTitle title={property?.title ?? '—'} />} />
           <ReceiptRow label="Dirección" value={propertyAddress || property?.city || '—'} />
           <ReceiptRow label="Visita prevista" value={`${formatDate(viewing.requested_date)} · ${viewing.requested_time_slot}`} />
         </ReceiptSection>
@@ -125,7 +126,7 @@ function ReceiptSection({ title, children }: { title: string; children: ReactNod
   );
 }
 
-function ReceiptRow({ label, value, strong = false, mono = false }: { label: string; value: string; strong?: boolean; mono?: boolean }) {
+function ReceiptRow({ label, value, strong = false, mono = false }: { label: string; value: React.ReactNode; strong?: boolean; mono?: boolean }) {
   return (
     <div className="receipt-row grid grid-cols-[minmax(8rem,0.8fr)_minmax(0,1.5fr)] border-b border-white bg-canal-50/80 last:border-b-0">
       <span className="px-3 py-2 text-sm text-ink-600 sm:px-4">{label}</span>

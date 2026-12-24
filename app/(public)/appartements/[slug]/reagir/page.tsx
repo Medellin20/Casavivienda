@@ -1,3 +1,4 @@
+import { PropertyTitle } from '@/components/properties/property-title';
 import { getMonthlyReservationFee } from '@/lib/utils/property-booking';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -17,7 +18,7 @@ export default async function ReactToPropertyPage({ params }: { params: { slug: 
         <ArrowLeft className="h-4 w-4" /> Regreso a la vivienda
       </Link>
       <div className="mx-auto mt-8 max-w-4xl text-center">
-        <p className="text-sm font-semibold uppercase tracking-wider text-canal-600">{property.title}</p>
+        <p className="text-canal-600"><PropertyTitle title={property.title} /></p>
         <h1 className="mt-2 text-display-sm font-extrabold text-ink-900 sm:text-display-md">
           ¿Cómo quiere seguir adelante?
         </h1>

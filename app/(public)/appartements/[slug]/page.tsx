@@ -1,3 +1,4 @@
+import { PropertyTitle } from '@/components/properties/property-title';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -72,7 +73,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
       <header className="mb-5 mt-2 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div className="min-w-0">
           {location && <p className="mb-2 flex items-center gap-1.5 text-sm font-bold text-canal-700"><MapPin size={17} aria-hidden />{location}</p>}
-          <h1 className="break-words text-[clamp(2rem,5vw,3.75rem)] font-semibold leading-tight tracking-tight">{title}</h1>
+          <h1><PropertyTitle title={title} /></h1>
         </div>
         <div className="flex items-center gap-2">
           <ShareButton title={title} />

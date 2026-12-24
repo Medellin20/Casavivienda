@@ -1,3 +1,4 @@
+import { PropertyTitle } from '@/components/properties/property-title';
 import Image from 'next/image';
 import { PropertyWatermark } from '@/components/properties/property-watermark';
 import Link from 'next/link';
@@ -39,9 +40,9 @@ export function PropertyCard({ property, showBooking = false }: { property: Prop
       <FavoriteButton propertyId={property.id} className="absolute right-3 top-3" />
       <div className="flex flex-1 flex-col p-5">
         {location && <p className="flex items-center gap-1.5 text-xs font-bold text-canal-700"><MapPin size={14} className="shrink-0" aria-hidden /> {location}</p>}
-        <h3 className="mt-2 font-display text-xl font-semibold leading-snug">
+        <h3 className="mt-2">
           <Link href={href} className="flex items-start justify-between gap-2 hover:text-canal-700">
-            <span className="min-w-0 break-words">{title}</span><ArrowUpRight size={19} className="mt-1 shrink-0" aria-hidden />
+            <span className="min-w-0"><PropertyTitle title={title} /></span><ArrowUpRight size={19} className="mt-1 shrink-0" aria-hidden />
           </Link>
         </h3>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-ink-600">

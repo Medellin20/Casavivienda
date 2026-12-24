@@ -1,3 +1,4 @@
+import { PropertyTitle } from '@/components/properties/property-title';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -33,7 +34,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
         <div className="lg:col-span-3">
           <div className="rounded-2xl border border-ink-100 bg-white p-4 shadow-soft sm:p-8">
             <h1 className="text-display-sm font-extrabold text-ink-900">Reserva</h1>
-            <p className="mt-1.5 text-ink-500">{property.title}</p>
+            <p className="mt-1.5 text-ink-500"><PropertyTitle title={property.title} /></p>
             <div className="mt-5 rounded-xl border border-canal-200 bg-canal-50 p-4 text-sm leading-relaxed text-canal-800">
               Enviar la solicitud es gratis. Los gastos de reserva son de <strong>{formatPrice(reservationFee)}</strong> y se abonan antes de la visita. El horario requiere confirmación.
             </div>
@@ -56,7 +57,7 @@ export default async function ViewingRequestPage({ params }: { params: { slug: s
               </div>
             )}
             <div className="p-5">
-              <h2 className="font-bold text-ink-900">{property.title}</h2>
+              <h2 className="text-ink-900"><PropertyTitle title={property.title} /></h2>
               <p className="mt-1 text-sm text-ink-500">
                 {property.district ? `${property.district}, ` : ''}
                 {property.city}
